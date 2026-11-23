@@ -87,7 +87,7 @@
       refs.hArrows.innerHTML = arrows.map(a => {
         const r = Math.min(cx - 40, cy - 40);
         const x = cx + Math.cos(a.a) * r * (W / Math.min(W, Hh)) * .9, y = cy + Math.sin(a.a) * r;
-        const X = U.clamp(x, 34, W - 34), Y = U.clamp(y, 110, Hh - 130);
+        const X = U.clamp(x, 34, W - 34), Y = U.clamp(y, Hh > W * 1.2 ? 190 : 110, Hh - 130);
         return `<div class="poi" style="left:${X - 18}px;top:${Y - 18}px;border-color:${a.c};color:${a.c}">${EH.icon(a.icon || 'sparkle')}<i style="transform:rotate(${a.a + Math.PI / 2}rad) translateY(-27px);border-bottom-color:${a.c}"></i></div>`;
       }).join('');
     });
