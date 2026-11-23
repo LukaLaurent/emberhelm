@@ -4,6 +4,9 @@ A survival action game. You are an empty suit of armour kept alive by its last f
 
 ## Play
 
+Online: https://lukalaurent.github.io/emberhelm/
+
+
 Double click `Emberhelm.cmd` in the project folder. It starts a small local server and opens the game in an app window. Node.js is required.
 
 Saves go to `data/save.json` and settings to `data/settings.json`. Logs go to `logs/`.
@@ -51,7 +54,7 @@ Saves go to `data/save.json` and settings to `data/settings.json`. Logs go to `l
 ## Testing
 
 - `?bot=1` lets the bot play, `&speed=4` runs the game four times faster.
-- Rewarded ad features (rise again, double embers, new blessing choices) only exist in the CrazyGames Full build. `?ads=1` shows them locally with a placeholder ad.
+- Rewarded ad bonuses: rise again, double embers, new blessing choices, and saving one item lost to the night. On the web they play a short placeholder, on CrazyGames Full a real ad, the CrazyGames Basic build has none.
 - Use another data folder for tests: set `EMBERHELM_HOME` and `PORT` before starting `app/tools/serve.js`.
 
 ## Version
