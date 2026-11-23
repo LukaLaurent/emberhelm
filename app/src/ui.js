@@ -340,9 +340,29 @@ ${items.length ? `<div class="inv">${items.map(it => itemCell(it, UI.sel)).join(
     m.querySelector('[data-reset]').onclick = () => UI.confirm(t('resetConfirm'), () => EH.App.reset(), () => UI.settings());
   };
 
+  UI.fox = function (mood) {
+    const eyes = mood === 'happy'
+      ? '<path d="M67 113Q76 101 85 113M115 113Q124 101 133 113" stroke="#20252B" stroke-width="5" stroke-linecap="round" fill="none"/>'
+      : '<ellipse cx="76" cy="110" rx="7" ry="9" fill="#20252B"/><ellipse cx="124" cy="110" rx="7" ry="9" fill="#20252B"/><circle cx="78.5" cy="106" r="2.4" fill="#FFFFFF"/><circle cx="126.5" cy="106" r="2.4" fill="#FFFFFF"/>';
+    const id = 'fx' + Math.random().toString(36).slice(2, 7);
+    return '<svg class="fox" viewBox="20 14 160 168" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="M100 58C140 58 172 80 170 112C168 136 130 160 100 174C70 160 32 136 30 112C28 80 60 58 100 58Z"/></clipPath></defs>' +
+      '<path d="M52 92C44 60 46 34 58 22C72 30 88 50 96 70Z" fill="#F28C28"/><path d="M148 92C156 60 154 34 142 22C128 30 112 50 104 70Z" fill="#F28C28"/>' +
+      '<path d="M60 80C56 60 58 44 63 36C72 44 80 56 86 68Z" fill="#20252B"/><path d="M140 80C144 60 142 44 137 36C128 44 120 56 114 68Z" fill="#20252B"/>' +
+      '<path d="M100 58C140 58 172 80 170 112C168 136 130 160 100 174C70 160 32 136 30 112C28 80 60 58 100 58Z" fill="#F28C28"/>' +
+      '<path clip-path="url(#' + id + ')" d="M100 180C82 168 50 150 36 124C58 128 80 122 100 136C120 122 142 128 164 124C150 150 118 168 100 180Z" fill="#F5F3EF"/>' +
+      '<path d="M100 74C101 81 103 83 110 84C103 85 101 87 100 94C99 87 97 85 90 84C97 83 99 81 100 74Z" fill="#F5F3EF"/>' + eyes +
+      '<ellipse cx="100" cy="163" rx="9" ry="6.5" fill="#20252B"/></svg>';
+  };
+
   UI.about = function () {
     const m = document.getElementById('modal');
-    m.innerHTML = `<div class="mbox about"><button class="iconbtn mclose" data-x>${EH.icon('close')}</button><img class="appicon" src="assets/icon.svg" alt=""><h2>Emberhelm</h2><div class="sub">${t('version', { v: EH.VERSION })}</div><p class="muted">${t('aboutText')}</p><div class="by">Luka LAURENT</div></div>`;
+    const ext = !(EH.Platform && EH.Platform.name === 'crazygames');
+    const feats = [['flame', 'abF1'], ['coffer', 'abF2'], ['helm', 'abF3'], ['hammer', 'abF4'], ['drop', 'abF5'], ['moon', 'abF6']];
+    m.innerHTML = `<div class="mbox about wide2"><button class="iconbtn mclose" data-x>${EH.icon('close')}</button>
+<div class="ab-hero"><div class="ab-embers"><i></i><i></i><i></i><i></i><i></i></div><img class="appicon" src="assets/icon.svg" alt=""><h2>Emberhelm</h2><p>${t('abTag')}</p><span class="ab-ver">${t('version', { v: EH.VERSION })}</span></div>
+<div class="ab-feats">${feats.map(([ic, k]) => `<div class="ab-feat"><span>${EH.icon(ic)}</span><small>${t(k)}</small></div>`).join('')}</div>
+<div class="ab-made"><div class="ab-nova">${UI.fox('happy')}</div><div><b>${t('abMade')}</b><small class="by">Luka LAURENT</small></div></div>
+${ext ? `<div class="ab-links"><a class="btn btn-primary" href="https://novafox.fr" target="_blank" rel="noopener">${EH.icon('globe')}${t('abVisit')}</a><a class="btn btn-ghost" href="https://github.com/LukaLaurent/emberhelm" target="_blank" rel="noopener">${EH.icon('code')}${t('abSource')}</a></div>` : ''}</div>`;
     m.classList.remove('hidden');
     m.querySelector('[data-x]').onclick = () => m.classList.add('hidden');
     m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };

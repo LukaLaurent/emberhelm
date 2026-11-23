@@ -31,6 +31,8 @@ Saves go to `data/save.json` and settings to `data/settings.json`. Logs go to `l
 - **Skills**: 2 active skills and 1 passive. Skills drop from elites and bosses, duplicates level them up to 5.
 - **Upgrades**: spend embers on permanent bonuses.
 - **Campaign**: 8 stages, each gives back one piece of the armour. Beating the Throne of Night opens the Endless Night and a Nightmare version of every stage (much harder, better loot, more embers).
+- **Points of interest**: ember chests, healing springs, ember wells and cursed cairns (an elite with rare loot) appear in the dark. A marker on the edge of the screen points to each one nearby.
+- **Pause menu**: shows what you carry and what is protected, tap an item to see its stats.
 - **Hazards**: falling icicles in the Frost Bastion, falling rocks in the Cinder Mines, closing darkness on the Throne of Night.
 - **Daily bonus**: the first run of each day gives 50% more embers.
 - **Stuck on a stage?** Each stage shows a recommended Might. Replay earlier stages to farm gear and embers, reroll and upgrade at the forge, then come back.

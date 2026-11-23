@@ -27,6 +27,8 @@
   };
   R.heroPreview = gear => A.hero(gear);
 
+  const POI_COL = { chest: '#FFC65A', spring: '#6FE3C0', well: '#7FE0FF', cairn: '#B072F2' };
+  const POI_ICON = { chest: 'coffer', spring: 'drop', well: 'sparkle', cairn: 'brand' };
   const glowCache = {};
   function glow(color, r, core) {
     const k = color + r + (core || '');
@@ -108,6 +110,36 @@
       ctx.beginPath(); ctx.moveTo(s.x - 16, s.y + 14); ctx.lineTo(s.x - 10, s.y - 26); ctx.lineTo(s.x + 10, s.y - 26); ctx.lineTo(s.x + 16, s.y + 14); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.save(); ctx.shadowColor = '#FFE08A'; ctx.shadowBlur = 16; A.flamePath(ctx, s.x, s.y - 26, .55); ctx.fillStyle = '#FFE08A'; ctx.fill(); ctx.restore();
       if (s.prog > 0) { ctx.strokeStyle = '#FFE08A'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + 10, -Math.PI / 2, -Math.PI / 2 + s.prog * Math.PI * 2); ctx.stroke(); }
+    }
+    for (const o of G.pois) {
+      if (!inView(o.x, o.y, o.r + 60)) continue;
+      const fade = Math.min(1, (o.life - o.t) / .6, o.t / .5);
+      ctx.globalAlpha = Math.max(0, fade);
+      const pulse = .5 + Math.sin(now * 3 + o.x) * .2;
+      const col = POI_COL[o.kind];
+      drawGlow(col, o.x, o.y, o.r * (o.done ? .6 : 1 + pulse * .2));
+      if (o.kind === 'spring') {
+        const full = Math.max(0, o.pool / (G.player.maxHp * .45));
+        ctx.fillStyle = `rgba(60,170,150,${.25 + full * .35})`; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r, o.r * .75, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#3A4260'; ctx.lineWidth = 8; ctx.stroke();
+        ctx.strokeStyle = `rgba(160,255,230,${.5 * full})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(o.x - 10, o.y - 6, o.r * .45 + Math.sin(now * 2) * 4, o.r * .25, 0, 0, Math.PI * 2); ctx.stroke();
+        if (o.using) { ctx.strokeStyle = '#6FE3C0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(o.x, o.y, o.r + 8, -Math.PI / 2, -Math.PI / 2 + full * Math.PI * 2); ctx.stroke(); }
+      } else if (o.kind === 'chest') {
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(o.x - 24, o.y - 10, 52, 34);
+        ctx.fillStyle = o.done ? '#3A2A1E' : '#6B4428'; ctx.strokeStyle = '#1E120A'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(o.x - 26, o.y - 16, 52, 32, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#B07A28'; ctx.fillRect(o.x - 26, o.y - 4, 52, 6); ctx.fillRect(o.x - 4, o.y - 16, 8, 32);
+        ctx.fillStyle = o.done ? '#3A3A3A' : '#FFC65A'; ctx.beginPath(); ctx.arc(o.x, o.y, 4, 0, Math.PI * 2); ctx.fill();
+      } else if (o.kind === 'well') {
+        ctx.fillStyle = '#2A3046'; ctx.strokeStyle = '#4A5274'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(o.x, o.y, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = o.done ? '#141826' : `rgba(127,224,255,${.6 + pulse * .3})`; ctx.beginPath(); ctx.arc(o.x, o.y, 20, 0, Math.PI * 2); ctx.fill();
+      } else if (o.kind === 'cairn') {
+        ctx.fillStyle = '#3A3F55'; ctx.strokeStyle = '#141826'; ctx.lineWidth = 2;
+        [[-14, 8, 14], [12, 8, 13], [0, -6, 13], [0, -22, 9]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(o.x + dx, o.y + dy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+        if (!o.done) { ctx.strokeStyle = `rgba(200,150,255,${.6 + pulse * .4})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o.x - 4, o.y - 12); ctx.lineTo(o.x + 4, o.y - 2); ctx.lineTo(o.x - 4, o.y + 2); ctx.moveTo(o.x - 18, o.y + 4); ctx.lineTo(o.x - 10, o.y + 12); ctx.moveTo(o.x + 8, o.y + 4); ctx.lineTo(o.x + 16, o.y + 12); ctx.stroke(); }
+      }
+      if (o.prog > 0 && !o.done) { ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * .75, -Math.PI / 2, -Math.PI / 2 + o.prog * Math.PI * 2); ctx.stroke(); }
+      ctx.globalAlpha = 1;
     }
     for (const t of G.tele) {
       const p = Math.min(1, t.t / t.life);
@@ -317,6 +349,7 @@
     for (const z of G.zones) { if (n++ > 30) break; hole(z.x, z.y, z.k === 'wave' ? z.r + 60 : 50, .3); }
     for (const p of G.pickups) if (p.k === 'item' || p.k === 'skill') hole(p.x, p.y, 110, .7);
     if (G.shrine) hole(G.shrine.x, G.shrine.y, 220, .9);
+    for (const o of G.pois) if (!o.done) hole(o.x, o.y, 170, .75);
     for (const f of G.fx) if (f.k === 'boom' || f.k === 'nova' || f.k === 'slam') hole(f.x, f.y, f.r + 80, .7 * (1 - f.t / f.life));
     n = 0;
     for (const b of G.pproj) { if (n++ > 20) break; hole(b.x, b.y, 60, .4); }
@@ -345,10 +378,11 @@
   R.offscreenArrows = function (G) {
     const out = [];
     const P = G.player;
-    const add = (x, y, c) => { if (!inView(x, y, -30)) out.push({ a: Math.atan2(y - P.y, x - P.x), c }); };
-    if (G.shrine) add(G.shrine.x, G.shrine.y, '#FFE08A');
-    if (G.boss) add(G.boss.x, G.boss.y, '#FF5A7A');
-    for (const p of G.pickups) if (p.k === 'item' && p.item.rarity >= 2) add(p.x, p.y, D.RARITY[p.item.rarity].color);
+    const add = (x, y, c, icon) => { if (!inView(x, y, -30)) out.push({ a: Math.atan2(y - P.y, x - P.x), c, icon }); };
+    if (G.shrine) add(G.shrine.x, G.shrine.y, '#FFE08A', 'flame');
+    if (G.boss) add(G.boss.x, G.boss.y, '#FF5A7A', 'skull');
+    for (const p of G.pickups) if (p.k === 'item' && p.item.rarity >= 2) add(p.x, p.y, D.RARITY[p.item.rarity].color, p.item.slot);
+    for (const o of G.pois) if (!o.done && U.dist2(o.x, o.y, P.x, P.y) < 1900 * 1900) add(o.x, o.y, POI_COL[o.kind], POI_ICON[o.kind]);
     return out;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

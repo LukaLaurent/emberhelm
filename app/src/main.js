@@ -122,6 +122,12 @@
         case 'shrine': S.play('shrine'); EH.Hud.toast(t('toastShrine'), 'flame', '#FFE08A'); EH.Mentor.once('shrine', ['m_shrine']); break;
         case 'berserk': S.play('boss'); EH.Hud.toast(t('toastBerserk'), 'skull', '#FF5A7A', true); break;
         case 'dark': S.play('wave_ev'); EH.Hud.toast(t('toastDark'), 'moon', '#8F97C9'); break;
+        case 'poi': if (!App.profile.flags.m_poi) EH.Mentor.once('poi', ['m_poi']); break;
+        case 'poiOpen':
+          if (e.kind === 'chest') { S.play('secured'); EH.Hud.toast(t('toastChest', { n: U.num(e.n) }), 'coffer', '#FFC65A'); }
+          else if (e.kind === 'well') { S.play('level'); EH.Hud.toast(t('toastWell'), 'sparkle', '#7FE0FF'); }
+          else if (e.kind === 'cairn') { S.play('elite'); EH.Hud.toast(t('toastCairn'), 'brand', '#B072F2'); }
+          break;
         case 'rage': S.play('boss'); EH.Hud.toast(t('toastRage'), 'skull', '#FF5A7A', true); break;
         case 'dawn': S.play('dawn'); S.stopMusic(); break;
         case 'bossDown': S.play('dawn'); S.startMusic('run'); break;

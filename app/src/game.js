@@ -15,6 +15,7 @@
     G.spawnAcc = 0; G.eliteT = 32; G.waveT = 50; G.packT = 12;
     G.kills = 0; G.elites = 0; G.embers = 0; G.bosses = 0; G.shrines = 0;
     G.carried = []; G.secured = []; G.skillsFound = [];
+    G.pois = []; G.poiT = 22;
     G.boss = null; G.shrine = null; G.shrineT = endless ? 240 : def.dur * .5; G.shrineDone = false;
     G.ev = []; G.choice = null; G.pending = 0; G.over = null; G.endT = 0;
     G.minHpRatio = 1; G.shake = 0; G.dawn = 0; G.bossT = endless ? 300 : 0; G.bossCount = 0;
@@ -152,7 +153,7 @@
     if (e.elite) {
       this.elites++;
       this.shake = Math.min(12, this.shake + 6);
-      this.dropItem(e.x, e.y, 1);
+      this.dropItem(e.x, e.y, e.cursed ? 2 : 1);
       if (Math.random() < .3) this.drop('skill', e.x + 14, e.y, { id: M.rollSkill(this.profile) });
       if (st.legends.includes('hunter')) for (const s of P.skills) s.cd = 0;
     } else if (!e.boss) {
@@ -318,6 +319,59 @@
       const target = this.darkOn ? 1 : 0;
       this.dark = (this.dark || 0) + (target - (this.dark || 0)) * Math.min(1, dt * 2);
     }
+  };
+
+  const POI_KINDS = ['chest', 'chest', 'spring', 'well', 'cairn'];
+  GP.updatePois = function (dt) {
+    const P = this.player;
+    this.poiT -= dt;
+    if (this.poiT <= 0) {
+      this.poiT = U.rand(32, 46);
+      if (this.pois.length < 3 && !this.boss) {
+        const kind = P.hp < P.maxHp * .5 && Math.random() < .5 ? 'spring' : U.pick(POI_KINDS);
+        const [x, y] = this.spawnPos(U.rand(750, 1100));
+        this.pois.push({ kind, x, y, r: kind === 'spring' ? 80 : 60, t: 0, life: 100, prog: 0, pool: P.maxHp * .45 });
+        this.ev.push({ t: 'poi', kind });
+      }
+    }
+    for (const o of this.pois) {
+      o.t += dt;
+      if (o.done) continue;
+      const inside = U.dist2(P.x, P.y, o.x, o.y) < (o.r + P.r) * (o.r + P.r);
+      if (o.kind === 'spring') {
+        if (inside && P.hp < P.maxHp && o.pool > 0) { const h = Math.min(o.pool, P.maxHp * .1 * dt); o.pool -= h; this.heal(h); o.using = true; } else o.using = false;
+        if (o.pool <= 0) { o.done = true; o.t = o.life - 1; }
+        continue;
+      }
+      if (o.kind === 'cairn') {
+        if (inside) {
+          o.done = true; o.t = o.life - .6;
+          const e = this.spawnEnemy(U.pick(this.pool().filter(k => k !== 'wolf')) || 'hollow', o.x + 60, o.y, { elite: true, hpMul: 9, dmgMul: 1.5, size: 1.5, spd: .9 });
+          e.cursed = true;
+          this.fx.push({ k: 'ring', x: o.x, y: o.y, r: 140, c: '#B072F2', t: 0, life: .6 });
+          this.ev.push({ t: 'poiOpen', kind: 'cairn' });
+        }
+        continue;
+      }
+      if (inside) o.prog += dt / (o.kind === 'chest' ? .8 : 1); else o.prog = Math.max(0, o.prog - dt);
+      if (o.prog >= 1) {
+        o.done = true; o.t = o.life - .6;
+        if (o.kind === 'chest') {
+          const sIdx = this.nightmare ? 8 + this.stage : Math.min(this.stage, 9);
+          const em = Math.round(30 * Math.pow(1.16, sIdx - 1) * (1 + P.st.embers / 100) * (1 + this.depth()));
+          this.embers += em;
+          for (let i = 0; i < 8; i++) this.fx.push({ k: 'death', x: o.x + U.rand(-20, 20), y: o.y + U.rand(-20, 20), r: 10, c: '#FFC65A', t: 0, life: .6 });
+          if (Math.random() < .45) this.dropItem(o.x, o.y, 1);
+          this.ev.push({ t: 'poiOpen', kind: 'chest', n: em });
+        } else if (o.kind === 'well') {
+          const v = Math.max(3, Math.round(P.xpNext * .7 / 10));
+          for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; this.drop('xp', o.x + Math.cos(a) * 30, o.y + Math.sin(a) * 30, { v, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 }); }
+          this.fx.push({ k: 'ring', x: o.x, y: o.y, r: 160, c: '#7FE0FF', t: 0, life: .6 });
+          this.ev.push({ t: 'poiOpen', kind: 'well' });
+        }
+      }
+    }
+    this.pois = this.pois.filter(o => o.t < o.life);
   };
 
   GP.spawnBoss = function (key) {
@@ -590,6 +644,7 @@
     if (this.boss) this.bossTime = (this.bossTime || 0) + dt; else this.bossTime = 0;
     this.spawning(dt);
     this.hazards(dt);
+    this.updatePois(dt);
     this.updateEnemies(dt);
     this.updateProj(dt);
     this.updateZones(dt);
@@ -968,6 +1023,7 @@
       const d2 = U.dist2(P.x, P.y, p.x, p.y) * (p.k === 'item' || p.k === 'skill' ? .25 : 1);
       if (d2 < td && d2 < 500 * 500) { td = d2; target = p; }
     }
+    if (!target) for (const o of G.pois) if (!o.done && (o.kind !== 'spring' || P.hp < P.maxHp * .7) && o.kind !== 'cairn' && U.dist2(P.x, P.y, o.x, o.y) < 900 * 900) { target = o; break; }
     if (G.shrine && G.carried.length) target = G.shrine;
     if (G.boss && !target && P.hp > P.maxHp * .35) { const d = Math.sqrt(U.dist2(P.x, P.y, G.boss.x, G.boss.y)); const want = P.reach * .8 + G.boss.r; const a = U.angle(P.x, P.y, G.boss.x, G.boss.y); const pull = d > want ? 1.6 : -.6; fx += Math.cos(a) * pull * 3; fy += Math.sin(a) * pull * 3; }
     if (target) { const a = U.angle(P.x, P.y, target.x, target.y); fx += Math.cos(a) * .9; fy += Math.sin(a) * .9; }

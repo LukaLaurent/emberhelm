@@ -81,14 +81,14 @@
     const dp = P.dashCd > 0 ? P.dashCd / (3.2 * (1 - P.st.cdr / 200)) : 0;
     set('dash', Math.round(dp * 100), v => refs.sk[refs.sk.length - 1].querySelector('.cd').style.setProperty('--p', v + '%'));
     const arrows = EH.Render.offscreenArrows(G);
-    const key = arrows.map(a => a.c + Math.round(a.a * 20)).join();
+    const key = arrows.map(a => a.c + a.icon + Math.round(a.a * 20)).join();
     set('arr', key, () => {
       const W = window.innerWidth, Hh = window.innerHeight, cx = W / 2, cy = Hh / 2;
       refs.hArrows.innerHTML = arrows.map(a => {
         const r = Math.min(cx - 40, cy - 40);
         const x = cx + Math.cos(a.a) * r * (W / Math.min(W, Hh)) * .9, y = cy + Math.sin(a.a) * r;
-        const X = U.clamp(x, 30, W - 30), Y = U.clamp(y, 100, Hh - 120);
-        return `<div class="arrow" style="left:${X - 9}px;top:${Y - 8}px;color:${a.c};border-bottom-color:${a.c};transform:rotate(${a.a + Math.PI / 2}rad)"></div>`;
+        const X = U.clamp(x, 34, W - 34), Y = U.clamp(y, 110, Hh - 130);
+        return `<div class="poi" style="left:${X - 18}px;top:${Y - 18}px;border-color:${a.c};color:${a.c}">${EH.icon(a.icon || 'sparkle')}<i style="transform:rotate(${a.a + Math.PI / 2}rad) translateY(-27px);border-bottom-color:${a.c}"></i></div>`;
       }).join('');
     });
   };
@@ -149,21 +149,36 @@
   EH.Bus.on('key', e => { if (H.choiceOpen && H.choiceKeys) H.choiceKeys(e); });
 
   H.showPause = function (game, onResume, onAbandon) {
+    document.getElementById('toasts').innerHTML = '';
     const m = document.getElementById('modal');
     const S = EH.Settings;
-    m.innerHTML = `<div class="mbox"><h2>${t('paused')}</h2><div class="sub">${t('stage', { n: game.stage }).replace('9', '')} ${U.esc(EH.tx(game.def))}</div>
+    m.innerHTML = `<div class="mbox"><h2>${t('paused')}</h2><div class="sub">${game.endless ? '' : t('stage', { n: game.stage }) + ', '}${U.esc(EH.tx(game.def))}</div>
 <div class="setrow"><span>${t('music')}</span><input type="range" min="0" max="100" value="${Math.round(S.music * 100)}" id="pMus"></div>
 <div class="setrow"><span>${t('sound')}</span><input type="range" min="0" max="100" value="${Math.round(S.sfx * 100)}" id="pSfx"></div>
+${lootBlock(game)}
 <p class="muted" style="font-size:13px;margin:14px 0 0">${EH.Input.touch ? t('controlsTouch') : t('controlsKeys', { q: EH.Input.labels.q, e: EH.Input.labels.e })}</p>
 <p class="muted" style="font-size:13px">${t('lossRule')}</p>
 <div class="mrow"><button class="btn btn-danger" id="pAb">${t('abandon')}</button><button class="btn btn-primary" id="pRes">${EH.icon('play')}${t('resume')}</button></div></div>`;
     m.classList.remove('hidden');
+    m.querySelectorAll('[data-pi]').forEach(c => c.onclick = () => {
+      const [src, i] = c.dataset.pi.split(':');
+      const it = (src === 'c' ? game.carried : game.secured)[+i];
+      m.querySelectorAll('[data-pi]').forEach(x => x.classList.toggle('sel', x === c));
+      const card = document.getElementById('pCard');
+      if (it && card) card.innerHTML = EH.UI.itemCard(it, { noActions: true });
+    });
     document.getElementById('pMus').oninput = e => { S.music = e.target.value / 100; EH.Audio.setVolumes(S.sfx, S.music); EH.App.saveSettings(); };
     document.getElementById('pSfx').oninput = e => { S.sfx = e.target.value / 100; EH.Audio.setVolumes(S.sfx, S.music); EH.App.saveSettings(); };
     document.getElementById('pRes').onclick = () => { m.classList.add('hidden'); onResume(); };
     document.getElementById('pAb').onclick = () => EH.UI.confirm(t('abandonConfirm'), () => { m.classList.add('hidden'); onAbandon(); }, () => H.showPause(game, onResume, onAbandon));
   };
 
+  function lootBlock(game) {
+    const cells = (list, src) => list.length ? list.map((it, i) => H.cell(it, '').replace('<div class="cell ', `<div data-pi="${src}:${i}" class="cell `)).join('') : `<span class="muted">${t('none')}</span>`;
+    return `<div class="lhead">${t('carriedLoot')} (${game.carried.length})</div><div class="loot pl">${cells(game.carried, 'c')}</div>
+<div class="lhead">${t('securedLoot')} (${game.secured.length})</div><div class="loot pl">${cells(game.secured, 's')}</div>
+${game.carried.length + game.secured.length ? `<p class="muted" style="font-size:12px;margin:4px 0 0">${t('tapItem')}</p>` : ''}<div id="pCard" class="pcard"></div>`;
+  }
   H.showRevive = function (onRise, onGiveUp) {
     const m = document.getElementById('modal');
     m.innerHTML = `<div class="mbox"><h2>${t('defeat')}</h2><div class="sub">${t('riseDesc')}</div><div class="mrow"><button class="btn btn-ghost" id="rvNo">${t('giveUp')}</button><button class="btn btn-primary" id="rvYes">${EH.icon('phoenix')}${t('rise')}</button></div></div>`;
