@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberhelm Top Down</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0E1222;--night2:#161B30;--panel:#1B2138;--line:#2A3150;--text:#ECE6DA;--muted:#9AA0B4;--ember:#FF8A2B}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2A1A1E,transparent),var(--night);color:var(--text);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:40px 16px 80px}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;letter-spacing:.02em}
+.top{text-align:center;padding:24px 0 32px}
+.top h1{font-size:clamp(34px,6vw,56px);font-weight:800;background:linear-gradient(180deg,#FFE7AE,#FF8A2B 65%,#B8400F);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top p{color:var(--muted);margin:8px 0 0}
+section{margin-top:56px}
+.sh{display:flex;align-items:baseline;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.sh span{font-family:Cinzel,serif;color:var(--ember);font-size:15px}
+.sh h2{font-size:26px}
+.sh p{color:var(--muted);margin:0;flex-basis:100%;max-width:760px}
+.row{background:linear-gradient(180deg,var(--night2),#0B0E1A);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:20px}
+.rh{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.letter{width:40px;height:40px;flex:none;border-radius:12px;background:var(--ember);color:#20252B;font:800 20px Cinzel,serif;display:flex;align-items:center;justify-content:center}
+.rh h3{font-size:21px}
+.rh p{color:var(--muted);margin:0;flex-basis:100%}
+.st{display:grid;grid-template-columns:repeat(3,1fr) 220px;gap:16px;align-items:stretch}
+.cell{background:#1A1F2F;border:1px solid var(--line);border-radius:14px;padding:8px 8px 12px;text-align:center}
+.cell svg{display:block;width:100%;max-width:260px;margin:0 auto;height:auto}
+.cell small{color:var(--muted);font-size:13px}
+.game{background:#1A1F2F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 .5H40M0 20.5H40M.5 0V20M20.5 20V40' stroke='%23242A3E'/%3E%3C/svg%3E");border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.game .pair{display:flex;gap:18px;align-items:center}
+.game svg{width:64px;height:64px}
+.game small{color:var(--muted);font-size:13px}
+.mentor{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dlg{position:relative;background:linear-gradient(180deg,#1E1A22,#120F16);border:1px solid #3A2A2E;border-radius:20px;padding:20px;display:flex;gap:18px;align-items:flex-end;min-height:190px}
+.por{width:120px;height:140px;flex:none;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 70%,#4A1C12,#120B0E);border:2px solid #6B3A1E;position:relative}
+.por svg{position:absolute;left:-10px;top:-6px;width:140px;height:auto}
+.bub{position:relative;background:#F1EADB;color:#20252B;border-radius:16px;padding:14px 18px;flex:1;font-size:16px;align-self:center}
+.bub:before{content:"";position:absolute;left:-10px;bottom:22px;border:10px solid transparent;border-right-color:#F1EADB;border-left:0}
+.bub b{display:block;font-family:Cinzel,serif;font-size:14px;color:#8E2433;margin-bottom:4px}
+.bub .next{display:block;text-align:right;font-size:12px;color:#7A6F5E;margin-top:8px}
+.tip{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 20px}
+.tip .mini{width:64px;height:64px;flex:none;border-radius:50%;overflow:hidden;border:2px solid #6B3A1E;background:radial-gradient(circle at 50% 70%,#4A1C12,#120B0E);position:relative}
+.tip .mini svg{position:absolute;left:-28px;top:-12px;width:120px;height:auto}
+.tip p{margin:0;color:var(--text)}
+.tip p span{color:var(--muted);font-size:13px;display:block}
+.stack{display:flex;flex-direction:column;gap:20px}
+@media(max-width:1000px){.st{grid-template-columns:repeat(3,1fr)}.game{grid-column:1/-1;flex-direction:row}.mentor{grid-template-columns:1fr}}
+@media(max-width:560px){.st{grid-template-columns:1fr 1fr}.dlg{flex-direction:column;align-items:stretch}.bub:before{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2E8F2"/><stop offset=".45" stop-color="#8E98AD"/><stop offset="1" stop-color="#3F475C"/></linearGradient>
+<radialGradient id="steelR" cx="40%" cy="35%"><stop offset="0" stop-color="#EEF2F8"/><stop offset=".5" stop-color="#9AA3B6"/><stop offset="1" stop-color="#454E64"/></radialGradient>
+<radialGradient id="wornR" cx="40%" cy="35%"><stop offset="0" stop-color="#9AA0AE"/><stop offset="1" stop-color="#333948"/></radialGradient>
+<linearGradient id="worn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8C93A3"/><stop offset="1" stop-color="#363C4D"/></linearGradient>
+<linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5E6880"/><stop offset="1" stop-color="#232838"/></linearGradient>
+<linearGradient id="char" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#55555F"/><stop offset=".5" stop-color="#2A2A31"/><stop offset="1" stop-color="#121216"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D98A"/><stop offset="1" stop-color="#B07A28"/></linearGradient>
+<linearGradient id="cloak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E2433"/><stop offset="1" stop-color="#3A0D18"/></linearGradient>
+<linearGradient id="rag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A1418"/><stop offset="1" stop-color="#170708"/></linearGradient>
+<linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1A"/><stop offset=".6" stop-color="#FFB347"/><stop offset="1" stop-color="#FFF1C2"/></linearGradient>
+<linearGradient id="crest" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1C2"/><stop offset=".5" stop-color="#FFB347"/><stop offset="1" stop-color="#FF5A1A" stop-opacity=".2"/></linearGradient>
+<linearGradient id="blade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#FFF6DA"/></linearGradient>
+<radialGradient id="spiritR"><stop offset="0" stop-color="#FFD27A" stop-opacity=".9"/><stop offset=".6" stop-color="#FF8A2B" stop-opacity=".45"/><stop offset="1" stop-color="#FF5A1A" stop-opacity="0"/></radialGradient>
+<radialGradient id="core"><stop offset="0" stop-color="#FFF4C8"/><stop offset=".45" stop-color="#FFB347"/><stop offset="1" stop-color="#E0480F"/></radialGradient>
+<radialGradient id="aura"><stop offset="0" stop-color="#FF8A2B" stop-opacity=".3"/><stop offset="1" stop-color="#FF8A2B" stop-opacity="0"/></radialGradient>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs></svg>
+
+<main>
+<div class="top">
+<h1>Top down hero</h1>
+<p>The hero as you see it during play, Four styles, each at the start, halfway and with the full set.</p>
+</div>
+
+<section>
+<div class="sh"><span>01</span><h2>Hero styles</h2><p>Gear you equip shows on the figure: cloak, shoulders, gauntlets, boots, shield, sword and the helm's crest of fire. The tile on the right shows the real size in game.</p></div>
+<div id="styles"></div>
+</section>
+
+<section>
+<div class="sh"><span>02</span><h2>The mentor</h2><p>The charred knight guides the player: tutorial, first loot, the shrine, the blacksmith. A portrait with a bubble, tap to continue.</p></div>
+<div class="mentor">
+<div class="stack">
+<div class="dlg"><div class="por" id="p1"></div><div class="bub"><b>Varek, the Ashen Warden</b>Your blade strikes on its own. Your only task is to stay alive until dawn.<span class="next">Tap to continue</span></div></div>
+<div class="dlg"><div class="por" id="p2"></div><div class="bub"><b>Varek, the Ashen Warden</b>What you carry is not yours yet. Reach the shrine, or the night may take it back.<span class="next">Tap to continue</span></div></div>
+</div>
+<div class="stack">
+<div class="tip"><div class="mini" id="m1"></div><p>Bring me iron and I will reforge what the night broke.<span>Blacksmith tip</span></p></div>
+<div class="tip"><div class="mini" id="m2"></div><p>Two skills, one passive. Choose them like you would choose your allies.<span>First skill unlocked</span></p></div>
+<div class="tip"><div class="mini" id="m3"></div><p>I wore that helm once. Make it burn brighter than I did.<span>Before the final stage</span></p></div>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+const ink = '#141826';
+const flame = (x, y, s, f) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -30 C8 -20 12 -12 9 -4 C14 -8 15 -14 13 -18 C20 -10 19 0 10 4 L-10 4 C-19 0 -20 -10 -13 -18 C-15 -14 -14 -8 -9 -4 C-12 -12 -8 -20 0 -30 Z" fill="${f || 'url(#flame)'}" filter="url(#glow)"/>`;
+function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function sparks(seed, n, x, y, w, h, z0) { const R = rng(seed); let s = ''; for (let i = 0; i < n; i++) { const px = x + R()*w, py = y + R()*h, z = (z0 || 1.5) + R()*2; s += `<path transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(45)" d="M${-z} ${-z}h${z*2}v${z*2}h${-z*2}z" fill="#FFC65A" opacity="${(.4 + R()*.6).toFixed(2)}" filter="url(#glow)"/>`; } return s; }
+
+const ORDER = ['gauntlets','greaves','chest','shield','cloak','amulet','sword','helm'];
+
+function td(stage, style) {
+  const has = p => ORDER.indexOf(p) < stage;
+  const fl = style === 'float', det = style === 'detail';
+  const o = fl ? 9 : 0;
+  const sw = det ? 1.6 : 2.4;
+  let s = '<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">';
+  s += '<circle cx="80" cy="82" r="72" fill="url(#aura)"/><ellipse cx="80" cy="92" rx="42" ry="34" fill="#000" opacity=".35"/>';
+  if (has('cloak')) {
+    s += `<path d="M54 82 Q80 72 106 82 L116 138 Q80 152 44 138 Z" fill="url(#cloak)" stroke="${ink}" stroke-width="${sw}"/>`;
+    if (det) s += '<path d="M66 92 L60 140 M80 94 V146 M94 92 L100 140" stroke="#24080F" stroke-width="1.5" opacity=".6"/><path d="M46 136 Q80 150 114 136" stroke="url(#gold)" stroke-width="2" fill="none"/>';
+  }
+  s += `<ellipse cx="80" cy="84" rx="${34 + o}" ry="${28 + o}" fill="url(#spiritR)" filter="url(#blur)"/>`;
+  if (fl) s += sparks(stage * 7 + 3, 10, 40, 40, 80, 80, 1);
+  if (!has('chest')) s += '<circle cx="80" cy="86" r="8" fill="url(#core)" filter="url(#glow)"/>';
+  s += '<g fill="url(#spiritR)"><circle cx="70" cy="56" r="7"/><circle cx="90" cy="108" r="7"/><circle cx="52" cy="64" r="6"/><circle cx="108" cy="64" r="6"/></g>';
+  if (has('greaves')) {
+    s += `<g fill="url(#steel)" stroke="${ink}" stroke-width="${sw}"><rect x="${63 - o/2}" y="${44 - o}" width="14" height="22" rx="7"/><rect x="${83 + o/2}" y="${98 + o}" width="14" height="22" rx="7"/></g>`;
+    if (det) s += `<path d="M${64 - o/2} ${53 - o} h12 M${84 + o/2} ${106 + o} h12" stroke="${ink}" stroke-width="1.2"/>`;
+  }
+  if (has('chest')) {
+    s += `<ellipse cx="80" cy="84" rx="${fl ? 21 : 24}" ry="${fl ? 15 : 17}" fill="url(#steelR)" stroke="${ink}" stroke-width="${sw}"/>`;
+    if (det) s += '<path d="M60 76 Q80 66 100 76" stroke="url(#gold)" stroke-width="2.5" fill="none"/><path d="M80 68 V100" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/>';
+    if (det) s += `<g fill="url(#steelR)" stroke="${ink}" stroke-width="1.4"><path d="M44 72 Q38 84 44 98 L52 96 Q48 84 52 74 Z"/><path d="M116 72 Q122 84 116 98 L108 96 Q112 84 108 74 Z"/><ellipse cx="57" cy="85" rx="10" ry="14"/><ellipse cx="103" cy="85" rx="10" ry="14"/></g><path d="M50 74 Q46 85 50 96 M110 74 Q114 85 110 96" stroke="url(#gold)" stroke-width="1.8" fill="none"/>`;
+    else s += `<g fill="url(#steelR)" stroke="${ink}" stroke-width="${sw}"><ellipse cx="${55 - o}" cy="85" rx="11" ry="14"/><ellipse cx="${105 + o}" cy="85" rx="11" ry="14"/></g>`;
+  }
+  if (has('shield')) {
+    s += `<g transform="rotate(-20 ${42 - o} 70)"><path d="M${30 - o} 52 H${54 - o} V70 Q${54 - o} 88 ${42 - o} 96 Q${30 - o} 88 ${30 - o} 70 Z" fill="url(#dark)" stroke="url(#gold)" stroke-width="${det ? 2.5 : 3}"/>`;
+    if (det) s += flame(42 - o, 80, .42);
+    s += '</g>';
+  }
+  if (has('sword')) s += `<g filter="url(#glow)"><path d="M${105 + o} 60 L${111 + o} 60 L${110 + o} 12 L${108 + o} 4 L${106 + o} 12 Z" fill="url(#blade)"/></g><path d="M${99 + o} 62 L${117 + o} 62" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>`;
+  else s += `<path d="M${105 + o} 60 L${111 + o} 60 L${111 + o} 38 L${108 + o} 33 L${106 + o} 40 Z" fill="url(#worn)" stroke="${ink}" stroke-width="1.2"/><path d="M${101 + o} 62 L${115 + o} 62" stroke="url(#worn)" stroke-width="3.5" stroke-linecap="round"/>`;
+  if (has('gauntlets')) {
+    s += `<g fill="url(#steelR)" stroke="${ink}" stroke-width="${sw}"><circle cx="${52 - o}" cy="${64 - o/2}" r="7.5"/><circle cx="${108 + o}" cy="${64 - o/2}" r="7.5"/></g>`;
+    if (det) s += `<path d="M${46 - o} ${70 - o/2} h12 M${102 + o} ${70 - o/2} h12" stroke="url(#gold)" stroke-width="2.5"/>`;
+  }
+  const hy = 82;
+  s += `<circle cx="80" cy="${hy}" r="${fl ? 13 : 15}" fill="${has('helm') ? 'url(#steelR)' : 'url(#wornR)'}" stroke="${ink}" stroke-width="${sw}"/>`;
+  s += `<path d="M70 ${hy - 9} Q80 ${hy - 15} 90 ${hy - 9}" stroke="#07080F" stroke-width="4" fill="none" stroke-linecap="round"/><g filter="url(#glow)"><circle cx="75" cy="${hy - 11}" r="1.6" fill="#FFD27A"/><circle cx="85" cy="${hy - 11}" r="1.6" fill="#FFD27A"/></g>`;
+  if (has('helm')) {
+    s += `<circle cx="80" cy="${hy}" r="${fl ? 13 : 15}" fill="none" stroke="url(#gold)" stroke-width="2"/><path d="M80 ${hy - 8} Q87 ${hy + 6} 80 ${hy + 26} Q73 ${hy + 6} 80 ${hy - 8} Z" fill="url(#crest)" filter="url(#glow)"/>`;
+  } else {
+    s += `<path d="M86 ${hy - 4} L82 ${hy + 2} L87 ${hy + 7} L84 ${hy + 12}" stroke="${ink}" stroke-width="1.6" fill="none"/><circle cx="84" cy="${hy + 2}" r="2" fill="#FF8A2B" filter="url(#glow)"/>`;
+  }
+  return s + '</svg>';
+}
+
+function obl(stage) {
+  const has = p => ORDER.indexOf(p) < stage;
+  let s = '<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">';
+  s += '<circle cx="80" cy="92" r="70" fill="url(#aura)"/><ellipse cx="80" cy="140" rx="36" ry="9" fill="#000" opacity=".45"/>';
+  if (has('cloak')) s += `<path d="M58 76 Q80 68 102 76 L114 134 Q80 144 46 134 Z" fill="url(#cloak)" stroke="${ink}" stroke-width="1.8"/>`;
+  s += '<ellipse cx="80" cy="100" rx="26" ry="32" fill="url(#spiritR)" filter="url(#blur)"/><g fill="url(#spiritR)"><circle cx="54" cy="110" r="7"/><circle cx="106" cy="110" r="7"/><circle cx="73" cy="132" r="7"/><circle cx="87" cy="132" r="7"/></g>';
+  if (!has('chest')) s += '<circle cx="80" cy="98" r="7" fill="url(#core)" filter="url(#glow)"/>';
+  if (has('greaves')) s += `<g fill="url(#steel)" stroke="${ink}" stroke-width="1.8"><path d="M68 114 H79 V132 Q74 138 66 136 Q66 132 68 130 Z"/><path d="M81 114 H92 V130 Q94 132 94 136 Q86 138 81 132 Z"/></g>`;
+  if (has('chest')) s += `<g stroke="${ink}" stroke-width="1.8"><path d="M62 78 Q80 70 98 78 L96 112 Q80 120 64 112 Z" fill="url(#steel)"/><ellipse cx="59" cy="81" rx="12" ry="9" fill="url(#steel)"/><ellipse cx="101" cy="81" rx="12" ry="9" fill="url(#steel)"/></g><path d="M80 74 V114" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/><path d="M66 78 Q80 72 94 78" stroke="url(#gold)" stroke-width="2.5" fill="none"/>`;
+  if (has('amulet')) s += '<circle cx="80" cy="86" r="3" fill="#FF7A1A" stroke="url(#gold)" filter="url(#glow)"/>';
+  if (has('sword')) s += `<g filter="url(#glow)"><path d="M50 104 L50 44 L53 34 L56 44 L56 104 Z" fill="url(#blade)"/></g><path d="M43 103 L63 103" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>`;
+  else s += `<path d="M50 104 L50 76 L53 70 L55 77 L56 104 Z" fill="url(#worn)" stroke="${ink}" stroke-width="1.2"/><path d="M45 103 L61 103" stroke="url(#worn)" stroke-width="3.5" stroke-linecap="round"/>`;
+  if (has('gauntlets')) s += `<g fill="url(#steel)" stroke="${ink}" stroke-width="1.8"><path d="M47 106 h12 v6 q0 6 -6 6 q-6 0 -6 -6 Z"/><path d="M101 106 h12 v6 q0 6 -6 6 q-6 0 -6 -6 Z"/></g>`;
+  if (has('shield')) s += `<path d="M98 92 H122 V108 Q122 122 110 130 Q98 122 98 108 Z" fill="url(#dark)" stroke="url(#gold)" stroke-width="2.5"/>${flame(110, 116, .32)}`;
+  if (has('helm')) s += flame(80, 32, .85);
+  s += `<path d="M62 58 Q62 30 80 28 Q98 30 98 58 L98 70 Q80 80 62 70 Z" fill="${has('helm') ? 'url(#steel)' : 'url(#worn)'}" stroke="${ink}" stroke-width="1.8"/><ellipse cx="80" cy="40" rx="13" ry="7" fill="#fff" opacity=".12"/>`;
+  s += '<rect x="66" y="53" width="28" height="6" rx="3" fill="#07080F"/><g filter="url(#glow)"><ellipse cx="74" cy="56" rx="3" ry="1.8" fill="#FFD27A"/><ellipse cx="86" cy="56" rx="3" ry="1.8" fill="#FFD27A"/></g>';
+  if (has('helm')) s += '<path d="M63 47 Q80 40 97 47" stroke="url(#gold)" stroke-width="2.5" fill="none"/>';
+  else s += `<path d="M86 31 L83 39 L88 44 L85 50" stroke="${ink}" stroke-width="1.4" fill="none"/>${flame(87, 33, .25)}`;
+  return s + '</svg>';
+}
+
+const STYLES = [
+  ['A','Bold','bold','Round shapes, thick outlines. Reads instantly among dozens of enemies.'],
+  ['B','Detailed','detail','Layered shoulders, gold trims, cloak folds, a flame emblem on the shield.'],
+  ['C','Hollow armour','float','The pieces float apart with the flame showing between them.'],
+  ['D','Tilted from above','tilt','Still a top view, but tilted so you see the helm, the chest and the boots. Most action games seen from above use this, and the gear reads far better.']
+];
+const draw = (st, k) => k === 'tilt' ? obl(st) : td(st, k);
+document.getElementById('styles').innerHTML = STYLES.map(([l,n,k,d]) => `<div class="row"><div class="rh"><div class="letter">${l}</div><h3>${n}</h3><p>${d}</p></div><div class="st">${[[0,'Start'],[4,'Stage 4'],[8,'Full set']].map(([st,t]) => `<div class="cell">${draw(st,k)}<small>${t}</small></div>`).join('')}<div class="game"><div class="pair">${draw(0,k)}${draw(8,k)}</div><small>In game size</small></div></div></div>`).join('');
+
+function charred() {
+  const seam = 'stroke="#FF7A1A" stroke-width="1.6" fill="none" filter="url(#glow)"';
+  let s = '<path d="M78 94 L162 94 L192 300 L48 300 Z" fill="url(#rag)"/>';
+  s += flame(112, 42, .55) + flame(127, 40, .75) + flame(64, 100, .35) + flame(178, 100, .35);
+  s += '<g fill="url(#char)" stroke="#07070A" stroke-width="1.5" stroke-linejoin="round">';
+  s += '<path d="M92 150 Q120 160 148 150 L150 178 Q120 188 90 178 Z"/>';
+  s += '<path d="M86 100 Q120 90 154 100 L150 154 Q120 166 90 154 Z"/>';
+  s += '<path d="M102 86 H138 L142 100 Q120 106 98 100 Z"/>';
+  s += '<path d="M90 98 Q62 92 54 120 Q72 112 92 118 Z"/><path d="M56 122 Q72 116 90 122 L88 132 Q72 128 58 134 Z"/><path d="M58 136 Q72 132 88 136 L86 144 Q72 142 60 148 Z"/>';
+  s += '<path d="M150 98 Q178 92 186 120 Q168 112 148 118 Z"/><path d="M184 122 Q168 116 150 122 L152 132 Q168 128 182 134 Z"/><path d="M182 136 Q168 132 152 136 L154 144 Q168 142 180 148 Z"/>';
+  s += '<path d="M62 146 L80 144 L84 168 L66 172 Z"/><circle cx="74" cy="172" r="9"/><path d="M74 164 L110 150 L112 166 L78 180 Z"/>';
+  s += '<path d="M178 146 L160 144 L156 168 L174 172 Z"/><circle cx="166" cy="172" r="9"/><path d="M166 164 L130 150 L128 166 L162 180 Z"/></g>';
+  s += `<path d="M104 106 L112 120 L105 131 L117 146 M138 112 L132 124 L140 134" ${seam}/><path d="M93 165 Q120 175 147 165 M100 93 H140 M56 121 Q72 115 91 121 M58 135 Q72 131 88 135 M184 121 Q168 115 149 121 M182 135 Q168 131 152 135" ${seam}/>`;
+  s += '<rect x="116" y="134" width="8" height="28" fill="#2A1A14"/><circle cx="120" cy="130" r="7" fill="url(#char)" stroke="#07070A" stroke-width="1.5"/><circle cx="120" cy="130" r="3" fill="#FFB347" filter="url(#glow)"/>';
+  s += '<path d="M105 145 Q120 139 135 145 L135 163 Q120 169 105 163 Z" fill="url(#char)" stroke="#07070A" stroke-width="1.5"/>';
+  s += '<path d="M100 52 Q100 40 120 38 Q140 40 140 52 L141 86 Q120 94 99 86 Z" fill="url(#char)" stroke="#07070A" stroke-width="1.5"/>';
+  s += '<path d="M103 60 H137 V66 H123.5 V81 H116.5 V66 H103 Z" fill="#FFB347" filter="url(#glow)"/>';
+  s += `<path d="M131 42 L128 50 L133 56" ${seam}/>`;
+  return s;
+}
+const portrait = vb => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${charred()}</svg>`;
+['p1','p2'].forEach(id => document.getElementById(id).innerHTML = portrait('50 20 140 160'));
+['m1','m2','m3'].forEach(id => document.getElementById(id).innerHTML = portrait('60 20 120 120'));
+</script>
+</body>
+</html>

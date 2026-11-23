@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberhelm Concept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0E1222;--night2:#161B30;--panel:#1B2138;--line:#2A3150;--text:#ECE6DA;--muted:#9AA0B4;--ember:#FF8A2B;--hot:#FFC65A;--dawn:#F29A7A;--steel:#8A93A8;--common:#A7ADB8;--uncommon:#6FCF7F;--rare:#4FA3F7;--epic:#B072F2;--legendary:#FFB347}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2A1A1E,transparent),var(--night);color:var(--text);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:40px 16px 80px}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;letter-spacing:.02em}
+.top{text-align:center;padding:32px 0 8px}
+.top h1{font-size:clamp(44px,9vw,92px);font-weight:800;line-height:1.1;background:linear-gradient(180deg,#FFE7AE,#FF8A2B 65%,#B8400F);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top p{color:var(--muted);margin:12px auto 0;font-size:18px;max-width:640px}
+section{margin-top:72px}
+.sh{display:flex;align-items:baseline;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+.sh span{font-family:Cinzel,serif;color:var(--ember);font-size:15px}
+.sh h2{font-size:28px}
+.sh p{color:var(--muted);margin:0;flex-basis:100%;max-width:760px}
+.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.stage{background:linear-gradient(180deg,var(--night2),#0B0E1A);border:1px solid var(--line);border-radius:20px;padding:16px 10px 20px;text-align:center}
+.stage svg{width:100%;height:auto;display:block}
+.stage b{display:block;font-family:Cinzel,serif;font-size:17px;margin-top:4px}
+.stage small{color:var(--muted);font-size:13px}
+.frame{border-radius:20px;overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.frame svg{display:block;width:100%;height:auto}
+.camp{display:grid;grid-template-columns:repeat(9,1fr);gap:12px}
+.cs{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;min-width:0}
+.cs .n{font-family:Cinzel,serif;color:var(--muted);font-size:13px}
+.cs h3{font-size:14px;margin:4px 0 10px;min-height:42px;display:flex;align-items:center;justify-content:center}
+.cs svg{width:40px;height:40px;color:var(--steel)}
+.cs small{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+.cs.done svg{color:var(--hot)}
+.cs.now{border-color:var(--ember);box-shadow:0 0 0 1px var(--ember),0 0 30px rgba(255,138,43,.25)}
+.cs.now svg{color:var(--ember)}
+.cs.lock{opacity:.55}
+.cs.end{background:linear-gradient(180deg,#24183A,#141024);border-color:#4B3A73}
+.cs.end svg{color:var(--epic)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px}
+.card h3{font-size:19px;margin-bottom:10px}
+.card p{margin:0;color:var(--muted)}
+.card p+p{margin-top:10px}
+.rar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.rar span{padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px;border:1px solid currentColor;background:rgba(255,255,255,.03)}
+.sw{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.sw div{width:76px}
+.sw i{display:block;height:56px;border-radius:14px;border:1px solid var(--line)}
+.sw small{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+.f1{font-family:Cinzel,serif;font-size:34px;font-weight:800;margin-top:12px}
+.f2{font-size:17px;margin-top:4px}
+@media(max-width:960px){.stages{grid-template-columns:repeat(3,1fr)}.camp{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}}
+@media(max-width:540px){.stages{grid-template-columns:repeat(2,1fr)}.camp{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="spirit" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="250"><stop offset="0" stop-color="#FFC65A" stop-opacity=".75"/><stop offset="1" stop-color="#FF5A1A" stop-opacity=".12"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DDE3EE"/><stop offset=".45" stop-color="#8E98AD"/><stop offset="1" stop-color="#434C62"/></linearGradient>
+<linearGradient id="worn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8C93A3"/><stop offset="1" stop-color="#363C4D"/></linearGradient>
+<linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5E6880"/><stop offset="1" stop-color="#232838"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D98A"/><stop offset="1" stop-color="#B07A28"/></linearGradient>
+<linearGradient id="cloak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E2433"/><stop offset="1" stop-color="#3A0D18"/></linearGradient>
+<linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1A"/><stop offset=".6" stop-color="#FFB347"/><stop offset="1" stop-color="#FFF1C2"/></linearGradient>
+<linearGradient id="blade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#FFF6DA"/></linearGradient>
+<radialGradient id="aura"><stop offset="0" stop-color="#FF8A2B" stop-opacity=".32"/><stop offset="1" stop-color="#FF8A2B" stop-opacity="0"/></radialGradient>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>
+<pattern id="tiles" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#1A1F2F"/><path d="M0 1H80M0 41H80M1 0V41M41 41V80" stroke="#242A3E" stroke-width="2"/></pattern>
+<radialGradient id="light" cx="800" cy="470" r="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF9A3C" stop-opacity=".34"/><stop offset=".5" stop-color="#FF7A2B" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset=".55" stop-color="#05060C" stop-opacity="0"/><stop offset="1" stop-color="#05060C" stop-opacity=".85"/></radialGradient>
+<linearGradient id="dawnTint" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F29A7A" stop-opacity=".26"/><stop offset=".5" stop-color="#F29A7A" stop-opacity="0"/></linearGradient>
+<linearGradient id="dawnBar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3B3F7A"/><stop offset=".6" stop-color="#C0607A"/><stop offset="1" stop-color="#FFC65A"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#B072F2" stop-opacity=".8"/><stop offset="1" stop-color="#B072F2" stop-opacity="0"/></linearGradient>
+<radialGradient id="hollow" cx="40%" cy="35%"><stop offset="0" stop-color="#3D3366"/><stop offset="1" stop-color="#110D20"/></radialGradient>
+<linearGradient id="hp" x1="0" x2="1"><stop offset="0" stop-color="#B8400F"/><stop offset="1" stop-color="#FF8A2B"/></linearGradient>
+<linearGradient id="forgeBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1222"/><stop offset="1" stop-color="#21151A"/></linearGradient>
+<radialGradient id="forgeGlow" cx="700" cy="900" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF7A2B" stop-opacity=".3"/><stop offset="1" stop-color="#FF7A2B" stop-opacity="0"/></radialGradient>
+</defs></svg>
+
+<main>
+<div class="top">
+<h1>Emberhelm</h1>
+<p>The sun has not risen in a hundred years. One empty suit of armour still burns.</p>
+</div>
+
+<section>
+<div class="sh"><span>01</span><h2>The hero</h2><p>A knight's armour kept alive by its last flame. You start as a cracked helm and a broken sword. Each campaign stage gives back one piece, and you see it on the hero.</p></div>
+<div class="stages" id="stages"></div>
+</section>
+
+<section>
+<div class="sh"><span>02</span><h2>In a run</h2><p>Survive the night. The light warms as dawn gets closer and the stage boss comes just before sunrise. The sword swings on its own: you move, dash and cast two skills.</p></div>
+<div class="frame" id="game"></div>
+</section>
+
+<section>
+<div class="sh"><span>03</span><h2>Between runs</h2><p>Eight gear slots, two active skills and one passive. Every item has one fixed stat and three random ones you can reroll at the blacksmith. Duplicate skills level up the one you own.</p></div>
+<div class="frame" id="forge"></div>
+</section>
+
+<section>
+<div class="sh"><span>04</span><h2>Campaign</h2><p>Eight stages, one armour piece each. Beating the last one opens endless mode, where the loot is random and keeps getting better the longer you last.</p></div>
+<div class="camp" id="camp"></div>
+</section>
+
+<section>
+<div class="sh"><span>05</span><h2>Loot and risk</h2></div>
+<div class="cols">
+<div class="card"><h3>Five rarities</h3><p>The longer you survive, the better the odds. Bosses drop the best items.</p>
+<div class="rar"><span style="color:var(--common)">Common</span><span style="color:var(--uncommon)">Uncommon</span><span style="color:var(--rare)">Rare</span><span style="color:var(--epic)">Epic</span><span style="color:var(--legendary)">Legendary</span></div></div>
+<div class="card"><h3>Something to lose</h3><p>If you die, each item found during that run has a 20% chance to be lost. Equipped gear is always safe.</p><p>A shrine halfway through each stage can secure what you carry, so a good drop makes you play carefully until you reach it.</p></div>
+</div>
+</section>
+
+<section>
+<div class="sh"><span>06</span><h2>Look</h2><p>Dark night, cold enemies, warm fire. The hero is the brightest thing on screen.</p></div>
+<div class="cols">
+<div class="card"><h3>Colours</h3><div class="sw" id="sw"></div></div>
+<div class="card"><h3>Fonts</h3><div class="f1">Cinzel for titles</div><div class="f2">Inter for everything you read during play: stats, numbers and menus.</div></div>
+</div>
+</section>
+</main>
+
+<script>
+const ORDER = ['gauntlets','greaves','chest','shield','cloak','amulet','sword','helm'];
+const RAR = {common:'#A7ADB8',uncommon:'#6FCF7F',rare:'#4FA3F7',epic:'#B072F2',legendary:'#FFB347'};
+const IC = {
+  helm:'M5 10a7 7 0 0 1 14 0v7c-4 3-10 3-14 0z M7 11h10v2H7z',
+  chest:'M5 5c4-2 10-2 14 0l-1 10c-3 4-9 4-12 0z M11.2 6h1.6v11h-1.6z',
+  gauntlets:'M7 8h10v7a5 5 0 0 1-10 0z M6 4h12v3H6z',
+  greaves:'M8 3h6v11l5 4v3H6v-4l2-2z',
+  sword:'M12 1l1.6 2.2V15h-3.2V3.2z M7 15h10v2H7z M11 17h2v4h-2z',
+  shield:'M12 2l8 3v6c0 6-4 9-8 11-4-2-8-5-8-11V5z',
+  cloak:'M8 3h8l4 18c-5 1.5-11 1.5-16 0z',
+  amulet:'M6.5 3h2l3.5 6 3.5-6h2l-4.4 8.1A5 5 0 1 1 10.9 11.1z',
+  lock:'M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10z M9 10h6V7a3 3 0 0 0-6 0z',
+  flame:'M12 2c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 0-5 1-7z',
+  slam:'M12 5l6 2v4c0 4-3 6-6 8-3-2-6-4-6-8V7z M1.5 11.5h3v1.6h-3z M19.5 11.5h3v1.6h-3z M3 4.6l2.2 2.2-1.1 1.1-2.2-2.2z M21 4.6l-2.2 2.2 1.1 1.1 2.2-2.2z',
+  burn:'M12 3c2 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2 1-3.5 2-5 0 1.5.7 2 1.3 2 0-2 0-3.5.7-5z M3 18h18v2.4H3z',
+  dash:'M3 11h9V7l7 5-7 5v-4H3z M14 6h2v12h-2z',
+  ember:'M12 2l6 10-6 10-6-10z',
+  iron:'M7 8h10l4 9H3z',
+  bag:'M8 7V6a4 4 0 0 1 8 0v1h3l1 14H4L5 7z M10 7h4V6a2 2 0 0 0-4 0z',
+  moon:'M15 3a9 9 0 1 0 6 15A8 8 0 0 1 15 3z'
+};
+const icon = (k, x, y, s, c) => `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${IC[k]}" fill="${c}" fill-rule="evenodd"/></svg>`;
+const iconEl = k => `<svg viewBox="0 0 24 24"><path d="${IC[k]}" fill="currentColor" fill-rule="evenodd"/></svg>`;
+const flame = (x, y, s, f) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -30 C8 -20 12 -12 9 -4 C14 -8 15 -14 13 -18 C20 -10 19 0 10 4 L-10 4 C-19 0 -20 -10 -13 -18 C-15 -14 -14 -8 -9 -4 C-12 -12 -8 -20 0 -30 Z" fill="${f || 'url(#flame)'}" filter="url(#glow)"/>`;
+const ink = '#141826';
+
+function hero(stage) {
+  const has = p => ORDER.indexOf(p) < stage;
+  let s = '<svg viewBox="0 -26 200 286" xmlns="http://www.w3.org/2000/svg">';
+  s += '<circle cx="100" cy="120" r="104" fill="url(#aura)"/>';
+  s += '<ellipse cx="100" cy="246" rx="54" ry="8" fill="#000" opacity=".45"/>';
+  if (has('cloak')) s += '<path d="M68 100 Q100 90 132 100 L154 236 Q100 252 46 236 Z" fill="url(#cloak)"/><path d="M60 170 L56 234 M82 150 L78 242 M118 150 L122 242 M140 170 L144 234" stroke="#24080F" stroke-width="2" opacity=".6"/>';
+  s += '<g filter="url(#soft)" stroke="url(#spirit)" stroke-linecap="round" fill="none"><path d="M70 108 L54 170 M130 108 L146 170" stroke-width="13"/><path d="M90 168 L88 236 M110 168 L112 236" stroke-width="15"/></g>';
+  s += '<ellipse cx="100" cy="134" rx="28" ry="36" fill="url(#spirit)" filter="url(#soft)"/>';
+  if (!has('chest')) s += '<circle cx="100" cy="126" r="9" fill="url(#flame)" filter="url(#glow)"/>';
+  if (has('greaves')) s += `<g fill="url(#steel)" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round"><path d="M80 172 L98 172 L97 226 L102 238 Q90 244 75 240 L82 226 Z"/><path d="M102 172 L120 172 L118 226 L125 240 Q110 244 98 238 L103 226 Z"/><circle cx="89" cy="194" r="6"/><circle cx="111" cy="194" r="6"/></g>`;
+  if (has('chest')) s += `<g stroke="${ink}" stroke-width="1.5" stroke-linejoin="round"><path d="M74 150 Q100 164 126 150 L124 172 Q100 182 76 172 Z" fill="url(#dark)"/><path d="M70 102 Q100 94 130 102 L128 150 Q100 166 72 150 Z" fill="url(#steel)"/><ellipse cx="66" cy="107" rx="15" ry="11" fill="url(#steel)"/><ellipse cx="134" cy="107" rx="15" ry="11" fill="url(#steel)"/></g><path d="M100 100 L100 158" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M76 103 Q100 96 124 103" stroke="url(#gold)" stroke-width="3" fill="none"/>`;
+  if (has('amulet')) s += '<path d="M86 102 L100 118 L114 102" stroke="url(#gold)" stroke-width="2" fill="none"/><circle cx="100" cy="122" r="5.5" fill="#FF7A1A" stroke="url(#gold)" stroke-width="1.5" filter="url(#glow)"/>';
+  if (has('sword')) s += `<g filter="url(#glow)"><path d="M49 160 L49 62 L54 46 L59 62 L59 160 Z" fill="url(#blade)"/></g><path d="M54 64 L54 156" stroke="#FFE9B8" stroke-width="1.5"/><rect x="34" y="158" width="40" height="7" rx="3.5" fill="url(#gold)" stroke="${ink}"/><rect x="51" y="165" width="6" height="17" fill="#4A2E22"/><circle cx="54" cy="186" r="4.5" fill="url(#gold)"/><circle cx="54" cy="186" r="2" fill="#FF7A1A"/>`;
+  else s += `<path d="M50 160 L50 118 L53 111 L55 119 L58 108 L58 160 Z" fill="url(#worn)" stroke="${ink}" stroke-width="1.2"/><rect x="40" y="158" width="28" height="6" rx="3" fill="url(#worn)" stroke="${ink}"/><rect x="51" y="164" width="6" height="17" fill="#3A2A22"/><circle cx="54" cy="185" r="4" fill="url(#worn)"/>`;
+  if (has('gauntlets')) s += `<g stroke="${ink}" stroke-width="1.5"><path d="M44 162 h20 v12 q0 10 -10 10 q-10 0 -10 -10 Z" fill="url(#steel)"/><path d="M136 162 h20 v12 q0 10 -10 10 q-10 0 -10 -10 Z" fill="url(#steel)"/><rect x="42" y="156" width="24" height="8" rx="3" fill="url(#gold)"/><rect x="134" y="156" width="24" height="8" rx="3" fill="url(#gold)"/></g>`;
+  if (has('shield')) s += `<path d="M138 138 H178 V172 Q178 204 158 220 Q138 204 138 172 Z" fill="url(#dark)" stroke="url(#gold)" stroke-width="3"/>${flame(158, 186, .7)}`;
+  const helmFill = has('helm') ? 'url(#steel)' : 'url(#worn)';
+  if (has('helm')) s += flame(100, 22, 1.15);
+  s += `<path d="M72 42 Q72 20 100 18 Q128 20 128 42 L128 84 Q100 98 72 84 Z" fill="${helmFill}" stroke="${ink}" stroke-width="1.8"/>`;
+  s += '<rect x="77" y="54" width="46" height="8" rx="4" fill="#07080F"/><g filter="url(#glow)"><ellipse cx="90" cy="58" rx="4.5" ry="2.6" fill="#FFC65A"/><ellipse cx="110" cy="58" rx="4.5" ry="2.6" fill="#FFC65A"/></g>';
+  s += '<g fill="#07080F"><circle cx="90" cy="74" r="2"/><circle cx="100" cy="76" r="2"/><circle cx="110" cy="74" r="2"/></g>';
+  if (has('helm')) s += '<path d="M100 20 L100 54" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M73 46 Q100 37 127 46" stroke="url(#gold)" stroke-width="4" fill="none"/><circle cx="76" cy="72" r="2.5" fill="url(#gold)"/><circle cx="124" cy="72" r="2.5" fill="url(#gold)"/>';
+  else s += `${flame(110, 26, .42)}<path d="M109 20 L104 33 L112 42 L106 53" stroke="${ink}" stroke-width="2" fill="none"/><path d="M80 34 L86 40" stroke="${ink}" stroke-width="1.5"/>`;
+  return s + '</svg>';
+}
+
+const ST = [[0,'Start','Cracked helm, broken sword'],[2,'Stage 2','Gauntlets and greaves'],[4,'Stage 4','Breastplate and shield'],[6,'Stage 6','Cloak and amulet'],[8,'Stage 8','Dawnblade and Emberhelm']];
+document.getElementById('stages').innerHTML = ST.map(([n,t,d]) => `<div class="stage">${hero(n)}<b>${t}</b><small>${d}</small></div>`).join('');
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function enemy(x, y, r, kind, rot) {
+  const eyes = `<g filter="url(#glow)"><circle cx="${-r*.35}" cy="${-r*.45}" r="${r*.14}" fill="#C9B2FF"/><circle cx="${r*.35}" cy="${-r*.45}" r="${r*.14}" fill="#C9B2FF"/></g>`;
+  const sh = `<ellipse cy="${r*.95}" rx="${r}" ry="${r*.32}" fill="#000" opacity=".4"/>`;
+  if (kind === 'wolf') return `<g transform="translate(${x} ${y}) rotate(${rot})">${sh}<path d="M${-r*1.6} 0 Q${-r*1.2} ${-r*.9} 0 ${-r*.8} Q${r*1.2} ${-r*.9} ${r*1.7} ${-r*.2} L${r*2.1} ${-r*.6} L${r*1.9} 0 L${r*2.1} ${r*.5} L${r*1.6} ${r*.3} Q${r*1.2} ${r*.9} 0 ${r*.8} Q${-r*1.2} ${r*.9} ${-r*1.6} 0 L${-r*2.2} ${-r*.3} Z" fill="url(#hollow)" stroke="#4A3B7A" stroke-width="1.5"/><g filter="url(#glow)"><circle cx="${r*1.45}" cy="${-r*.3}" r="${r*.13}" fill="#C9B2FF"/><circle cx="${r*1.45}" cy="${r*.25}" r="${r*.13}" fill="#C9B2FF"/></g></g>`;
+  const horns = kind === 'brute' ? `<path d="M${-r*.6} ${-r*1.1} L${-r*.9} ${-r*1.8} L${-r*.25} ${-r*1.3} Z M${r*.6} ${-r*1.1} L${r*.9} ${-r*1.8} L${r*.25} ${-r*1.3} Z" fill="#2A2245" stroke="#4A3B7A"/>` : '';
+  const op = kind === 'wraith' ? ' opacity=".8"' : '';
+  const tail = kind === 'wraith' ? `<path d="M${-r*.5} ${r*.4} Q${-r*.2} ${r*1.8} ${r*.6} ${r*2.2} Q${r*.1} ${r*1.2} ${r*.4} ${r*.4} Z" fill="#2A2245" opacity=".7"/>` : sh;
+  return `<g transform="translate(${x} ${y})"${op}>${tail}${horns}<path d="M${-r} 0 Q${-r} ${-r*1.3} 0 ${-r*1.4} Q${r} ${-r*1.3} ${r} 0 Q${r*.6} ${r*.8} ${r*.3} ${r*.5} Q0 ${r*.9} ${-r*.3} ${r*.5} Q${-r*.6} ${r*.8} ${-r} 0 Z" fill="url(#hollow)" stroke="#4A3B7A" stroke-width="1.5"/>${eyes}</g>`;
+}
+
+function game() {
+  const R = rng(7);
+  let s = '<svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg" font-family="Inter,system-ui,sans-serif">';
+  s += '<rect width="1600" height="900" fill="url(#tiles)"/>';
+  for (let i = 0; i < 26; i++) { const x = R()*1600, y = R()*900, w = 10 + R()*26; s += `<rect x="${x}" y="${y}" width="${w}" height="${w*.6}" rx="3" fill="#232942" transform="rotate(${R()*90} ${x} ${y})"/>`; }
+  [[300,300],[1280,250],[260,690],[1220,720],[560,180]].forEach(([x,y]) => { s += `<circle cx="${x}" cy="${y+10}" r="40" fill="#000" opacity=".35"/><circle cx="${x}" cy="${y}" r="38" fill="#262C42" stroke="#384061" stroke-width="3"/><circle cx="${x}" cy="${y}" r="26" fill="none" stroke="#30375175" stroke-width="2"/><path d="M${x-20} ${y-8} L${x+6} ${y+4} L${x-4} ${y+22}" stroke="#1A1F2F" stroke-width="3" fill="none"/>`; });
+  s += '<rect width="1600" height="900" fill="url(#light)"/>';
+  const avoid = (x, y) => x < 40 || x > 1560 || y < 130 || y > 860 || (x > 1240 && y > 640) || (x < 460 && y < 150) || (Math.abs(x - 1130) < 70 && y < 380) || Math.hypot((x - 800) / 1.25, y - 470) < 210;
+  const foes = [];
+  let tries = 0;
+  while (foes.length < 54 && tries++ < 3000) {
+    const a = R()*Math.PI*2, d = 200 + R()*560, x = 800 + Math.cos(a)*d*1.3, y = 470 + Math.sin(a)*d*.8;
+    if (avoid(x, y) || foes.some(f => Math.hypot(f[0]-x, f[1]-y) < 52)) continue;
+    const k = R(), kind = k < .1 ? 'brute' : k < .3 ? 'wolf' : k < .45 ? 'wraith' : 'hollow';
+    const r = kind === 'brute' ? 26 : kind === 'wolf' ? 15 : 12 + R()*5;
+    foes.push([x, y, r, kind, Math.atan2(470 - y, 800 - x) * 180 / Math.PI]);
+  }
+  foes.sort((a, b) => a[1] - b[1]).forEach(f => s += enemy(...f));
+  for (let i = 0; i < 22; i++) { const a = R()*Math.PI*2, d = 90 + R()*300; s += `<path transform="translate(${(800+Math.cos(a)*d*1.3).toFixed(0)} ${(470+Math.sin(a)*d*.8).toFixed(0)}) rotate(45)" d="M-4 -4h8v8h-8z" fill="#FFC65A" filter="url(#glow)" opacity=".9"/>`; }
+  s += '<circle cx="800" cy="470" r="172" fill="none" stroke="#FF8A2B" stroke-width="16" opacity=".3" filter="url(#glow)"/><circle cx="800" cy="470" r="172" fill="none" stroke="#FFC65A" stroke-width="3" stroke-dasharray="34 20" opacity=".8"/>';
+  s += '<rect x="1110" y="140" width="40" height="200" fill="url(#beam)"/><ellipse cx="1130" cy="340" rx="36" ry="10" fill="#B072F2" opacity=".55" filter="url(#glow)"/><rect x="1116" y="312" width="28" height="28" rx="6" transform="rotate(45 1130 326)" fill="#2A1F45" stroke="#B072F2" stroke-width="3"/>' + icon('greaves', 1121, 317, 18, '#D9BEFF');
+  s += '<text x="1130" y="128" text-anchor="middle" font-size="18" font-weight="600" fill="#D9BEFF" stroke="#0B0D18" stroke-width="4" paint-order="stroke">Epic Greaves</text>';
+  s += '<g transform="translate(800 470)"><circle r="90" fill="url(#aura)"/><ellipse cy="24" rx="36" ry="10" fill="#000" opacity=".45"/>';
+  s += '<path d="M-6 -22 Q-40 -18 -52 0 Q-40 18 -6 22 Z" fill="url(#cloak)"/>';
+  s += `<ellipse rx="15" ry="25" fill="url(#steel)" stroke="${ink}" stroke-width="1.5"/><rect x="-2" y="-40" width="16" height="22" rx="5" fill="url(#dark)" stroke="url(#gold)" stroke-width="2"/>`;
+  s += '<g filter="url(#glow)"><path d="M8 18 L66 30 L60 36 L6 24 Z" fill="url(#blade)"/></g>';
+  s += `<circle r="13" fill="url(#steel)" stroke="${ink}" stroke-width="1.5"/><rect x="5" y="-5" width="7" height="10" rx="3" fill="#FFC65A" filter="url(#glow)"/>${flame(-2, 2, .42)}</g>`;
+  s += '<path d="M842 398 A84 84 0 0 1 842 542" stroke="#FFB347" stroke-width="22" fill="none" opacity=".25" stroke-linecap="round" filter="url(#glow)"/><path d="M842 398 A84 84 0 0 1 842 542" stroke="url(#blade)" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  const num = (x, y, t, c, sz) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Cinzel,serif" font-weight="800" font-size="${sz}" fill="${c}" stroke="#0B0D18" stroke-width="5" paint-order="stroke">${t}</text>`;
+  s += num(1010, 420, '128', '#ECE6DA', 24) + num(1040, 540, '412', '#FFC65A', 34) + num(620, 330, '96', '#ECE6DA', 22);
+  s += '<rect width="1600" height="900" fill="url(#dawnTint)"/><rect width="1600" height="900" fill="url(#vig)"/>';
+  s += '<g transform="translate(32 28)"><circle cx="30" cy="30" r="28" fill="#1B2138" stroke="#FF8A2B" stroke-width="3"/><text x="30" y="39" text-anchor="middle" font-family="Cinzel,serif" font-weight="800" font-size="24" fill="#ECE6DA">12</text>';
+  s += '<rect x="72" y="10" width="300" height="22" rx="11" fill="#0B0D18" stroke="#2A3150" stroke-width="2"/><rect x="74" y="12" width="210" height="18" rx="9" fill="url(#hp)"/><text x="222" y="26" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">640 / 900</text>';
+  s += '<rect x="72" y="40" width="300" height="8" rx="4" fill="#0B0D18"/><rect x="72" y="40" width="186" height="8" rx="4" fill="#FFC65A"/>';
+  s += '<circle cx="404" cy="30" r="22" fill="#1B2138" stroke="#2A3150" stroke-width="2"/>' + icon('burn', 392, 18, 24, '#FFB347') + '</g>';
+  s += '<g transform="translate(520 24)"><text x="280" y="20" text-anchor="middle" font-family="Cinzel,serif" font-weight="800" font-size="22" fill="#ECE6DA">Until dawn 03:48</text>';
+  s += '<rect x="0" y="32" width="560" height="14" rx="7" fill="#0B0D18" stroke="#2A3150" stroke-width="2"/><rect x="2" y="34" width="346" height="10" rx="5" fill="url(#dawnBar)"/><path d="M548 30 v18" stroke="#ECE6DA" stroke-width="2"/>';
+  s += icon('moon', -36, 27, 24, '#8F97C9') + '<g transform="translate(592 39)"><circle r="9" fill="#FFC65A"/><path d="M0 -16v4M0 12v4M-16 0h4M12 0h4M-11 -11l3 3M8 8l3 3M11 -11l-3 3M-8 8l-3 3" stroke="#FFC65A" stroke-width="2.5" stroke-linecap="round"/></g>';
+  s += '<text x="280" y="70" text-anchor="middle" font-size="14" fill="#9AA0B4">Stage 2, Hollow Woods. Boss at dawn</text></g>';
+  s += '<g transform="translate(1568 28)" text-anchor="end"><rect x="-196" y="0" width="196" height="48" rx="14" fill="#1B2138" stroke="#B072F2" stroke-width="2" opacity=".95"/>' + icon('bag', -184, 10, 28, '#D9BEFF') + '<text x="-148" y="23" text-anchor="start" font-size="16" font-weight="600" fill="#ECE6DA">3 items carried</text><text x="-148" y="40" text-anchor="start" font-size="12" fill="#9AA0B4">Shrine in 01:12</text>';
+  s += icon('ember', -184, 62, 22, '#FFB347') + '<text x="-12" y="80" font-size="18" font-weight="600" fill="#ECE6DA">1 240</text></g>';
+  const btn = (x, y, r, k, key, c, cd) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#1B2138" stroke="${c}" stroke-width="3" opacity=".96"/>${icon(k, -r*.5, -r*.5, r, c)}${cd ? `<path d="M0 0 L0 ${-r+2} A${r-2} ${r-2} 0 1 1 ${-(r-2)*Math.sin(1.2)} ${-(r-2)*Math.cos(1.2)} Z" fill="#05060C" opacity=".65"/><text y="10" text-anchor="middle" font-family="Cinzel,serif" font-weight="800" font-size="28" fill="#ECE6DA">${cd}</text>` : ''}<rect x="${-(key.length*6+14)}" y="${r+6}" width="${key.length*12+28}" height="24" rx="8" fill="#0B0D18" stroke="#2A3150"/><text y="${r+23}" text-anchor="middle" font-size="13" font-weight="600" fill="#9AA0B4">${key}</text></g>`;
+  s += btn(1330, 780, 46, 'slam', 'Q', '#FFC65A') + btn(1450, 780, 46, 'flame', 'E', '#FF8A2B', '4') + btn(1536, 676, 30, 'dash', 'Space', '#9AA0B4');
+  return s + '</svg>';
+}
+document.getElementById('game').innerHTML = game();
+
+function forge() {
+  let s = '<svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg" font-family="Inter,system-ui,sans-serif">';
+  s += '<rect width="1600" height="900" fill="url(#forgeBg)"/><rect width="1600" height="900" fill="url(#forgeGlow)"/>';
+  s += '<path d="M0 86 H1600" stroke="#2A3150" stroke-width="2"/>';
+  [['Gear',64],['Skills',196],['Blacksmith',336],['Upgrades',540],['Campaign',722]].forEach(([t, x], i) => { s += `<text x="${x}" y="54" font-family="Cinzel,serif" font-weight="800" font-size="21" fill="${i ? '#9AA0B4' : '#ECE6DA'}">${t}</text>`; if (!i) s += `<rect x="${x}" y="80" width="62" height="5" rx="2.5" fill="#FF8A2B"/>`; });
+  s += icon('ember', 1270, 32, 26, '#FFB347') + '<text x="1304" y="53" font-size="20" font-weight="600" fill="#ECE6DA">12 480</text>' + icon('iron', 1428, 32, 26, '#A7ADB8') + '<text x="1462" y="53" font-size="20" font-weight="600" fill="#ECE6DA">340</text>';
+  s += hero(3).replace('<svg ', '<svg x="500" y="116" width="400" height="572" ');
+  const slots = [
+    ['helm',360,124,'common','Helm'],['amulet',360,268,null,'Amulet','Stage 6'],['chest',360,412,'rare','Breastplate'],['cloak',360,556,null,'Cloak','Stage 5'],
+    ['sword',940,124,'common','Sword'],['shield',940,268,null,'Shield','Stage 4'],['gauntlets',940,412,'rare','Gauntlets'],['greaves',940,556,'epic','Greaves',null,true]
+  ];
+  slots.forEach(([k,x,y,r,name,lock,sel]) => {
+    const c = r ? RAR[r] : '#3A4260';
+    if (sel) s += `<rect x="${x-6}" y="${y-6}" width="112" height="112" rx="18" fill="none" stroke="${c}" stroke-width="2" opacity=".5" filter="url(#glow)"/>`;
+    s += `<rect x="${x}" y="${y}" width="100" height="100" rx="14" fill="#151A2C" stroke="${c}" stroke-width="${sel ? 3 : 2}"/>`;
+    s += lock ? icon('lock', x+34, y+22, 32, '#4A5274') + `<text x="${x+50}" y="${y+80}" text-anchor="middle" font-size="13" fill="#6B7394">${lock}</text>` : icon(k, x+22, y+22, 56, c);
+    s += `<text x="${x+50}" y="${y+128}" text-anchor="middle" font-size="14" fill="#9AA0B4">${name}</text>`;
+  });
+  s += '<rect x="1100" y="124" width="440" height="520" rx="20" fill="#1B2138" stroke="#2A3150" stroke-width="2"/>';
+  s += `<rect x="1132" y="156" width="88" height="88" rx="14" fill="#151A2C" stroke="${RAR.epic}" stroke-width="3"/>` + icon('greaves', 1152, 176, 48, RAR.epic);
+  s += '<text x="1244" y="190" font-family="Cinzel,serif" font-weight="800" font-size="22" fill="#ECE6DA">Greaves of the</text><text x="1244" y="218" font-family="Cinzel,serif" font-weight="800" font-size="22" fill="#ECE6DA">Hollow Woods</text>';
+  s += `<rect x="1244" y="230" width="58" height="24" rx="12" fill="${RAR.epic}" fill-opacity=".16" stroke="${RAR.epic}"/><text x="1273" y="247" text-anchor="middle" font-size="13" font-weight="600" fill="${RAR.epic}">Epic</text>`;
+  s += '<path d="M1132 284 H1508" stroke="#2A3150" stroke-width="2"/>';
+  s += '<text x="1132" y="330" font-size="16" fill="#9AA0B4">Armour</text><text x="1508" y="334" text-anchor="end" font-family="Cinzel,serif" font-weight="800" font-size="34" fill="#ECE6DA">+86</text>';
+  ['+6% move speed','+40 health','+3% dash recovery'].forEach((t, i) => { const y = 392 + i*42; s += `<circle cx="1140" cy="${y-5}" r="5" fill="${RAR.epic}"/><text x="1158" y="${y}" font-size="17" fill="#ECE6DA">${t}</text>`; });
+  s += '<path d="M1132 504 H1508" stroke="#2A3150" stroke-width="2"/>';
+  s += '<rect x="1132" y="548" width="180" height="56" rx="14" fill="none" stroke="#FF8A2B" stroke-width="2"/><text x="1186" y="582" font-size="17" font-weight="600" fill="#FF8A2B">Reroll</text>' + icon('iron', 1252, 564, 20, '#A7ADB8') + '<text x="1296" y="582" text-anchor="end" font-size="15" fill="#9AA0B4">120</text>';
+  s += '<rect x="1328" y="548" width="180" height="56" rx="14" fill="none" stroke="#3A4260" stroke-width="2"/><text x="1418" y="582" text-anchor="middle" font-size="17" font-weight="600" fill="#9AA0B4">Break down</text>';
+  s += '<text x="1132" y="534" font-size="13" fill="#6B7394">Rerolls the three random stats</text>';
+  s += '<rect x="60" y="700" width="1000" height="168" rx="20" fill="#1B2138" stroke="#2A3150" stroke-width="2"/>';
+  s += '<text x="88" y="738" font-family="Cinzel,serif" font-weight="800" font-size="20" fill="#ECE6DA">Skills</text>';
+  [['slam','Shield Slam','Active, Q',3,2,4,'#FFC65A'],['flame','Fire Wave','Active, E',2,1,3,'#FF8A2B'],['burn','Burning Steps','Passive',4,3,5,'#FFB347']].forEach(([k,n,t,l,a,m,c], i) => {
+    const x = 88 + i*322;
+    s += `<rect x="${x}" y="756" width="298" height="92" rx="14" fill="#151A2C" stroke="#2A3150" stroke-width="2"/><circle cx="${x+46}" cy="802" r="30" fill="#0E1222" stroke="${c}" stroke-width="2"/>` + icon(k, x+30, 786, 32, c);
+    s += `<text x="${x+90}" y="790" font-size="17" font-weight="600" fill="#ECE6DA">${n}</text><text x="${x+282}" y="790" text-anchor="end" font-family="Cinzel,serif" font-weight="800" font-size="16" fill="${c}">Lv ${l}</text>`;
+    s += `<text x="${x+90}" y="812" font-size="13" fill="#9AA0B4">${t}</text><rect x="${x+90}" y="822" width="150" height="8" rx="4" fill="#0B0D18"/><rect x="${x+90}" y="822" width="${150*a/m}" height="8" rx="4" fill="${c}"/><text x="${x+282}" y="831" text-anchor="end" font-size="12" fill="#9AA0B4">${a} / ${m}</text>`;
+  });
+  s += '<rect x="1100" y="700" width="440" height="168" rx="20" fill="#1B2138" stroke="#2A3150" stroke-width="2"/>';
+  s += '<text x="1132" y="742" font-size="14" fill="#9AA0B4">Stage 4</text><text x="1132" y="776" font-family="Cinzel,serif" font-weight="800" font-size="24" fill="#ECE6DA">Wailing Bridge</text>';
+  s += icon('shield', 1132, 800, 22, '#FFC65A') + '<text x="1162" y="817" font-size="15" fill="#9AA0B4">Reward: Shield</text>';
+  s += '<rect x="1380" y="752" width="132" height="64" rx="14" fill="#FF8A2B"/><text x="1446" y="792" text-anchor="middle" font-family="Cinzel,serif" font-weight="800" font-size="22" fill="#20252B">Enter</text>';
+  return s + '</svg>';
+}
+document.getElementById('forge').innerHTML = forge();
+
+const CAMP = [['Ashen Fields','gauntlets','Gauntlets'],['Hollow Woods','greaves','Greaves'],['Sunken Chapel','chest','Breastplate'],['Wailing Bridge','shield','Shield'],['Frost Bastion','cloak','Cloak'],['Cinder Mines','amulet','Amulet'],['Shattered Spire','sword','Dawnblade'],['Throne of Night','helm','Emberhelm']];
+document.getElementById('camp').innerHTML = CAMP.map(([n,k,p], i) => `<div class="cs ${i < 3 ? 'done' : i === 3 ? 'now' : 'lock'}"><div class="n">Stage ${i+1}</div><h3>${n}</h3>${iconEl(k)}<small>${p}</small></div>`).join('') + `<div class="cs end"><div class="n">Then</div><h3>Endless Night</h3>${iconEl('moon')}<small>Random loot</small></div>`;
+
+document.getElementById('sw').innerHTML = [['#0E1222','Night'],['#8A93A8','Steel'],['#FF8A2B','Ember'],['#FFC65A','Flame'],['#F29A7A','Dawn'],['#8E2433','Cloak'],['#3D3366','Hollow']].map(([c,n]) => `<div><i style="background:${c}"></i><small>${n}</small></div>`).join('');
+</script>
+</body>
+</html>
