@@ -26,7 +26,7 @@ if ($LASTEXITCODE -ne 0) {
 
 & $gh repo view "$login/$Repo" *> $null
 if ($LASTEXITCODE -ne 0) {
-  & $gh repo create $Repo --public --description 'Emberhelm, a survival action game: rebuild an empty suit of armour and outlast the night.' --homepage "https://lukalaurent.github.io/emberhelm/"
+  & $gh repo create $Repo --public --description 'Emberhelm, a survival action game: rebuild an empty suit of armour and outlast the night.' --homepage "https://emberhelm.novafox.fr/"
 }
 $remote = git remote
 if ($remote -notcontains 'origin') { git remote add origin "https://github.com/$login/$Repo.git" }
@@ -39,4 +39,4 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'Push failed.'; exit 1 }
 
 Write-Host ''
 Write-Host "Repository: https://github.com/$login/$Repo"
-Write-Host "Game: https://lukalaurent.github.io/emberhelm/"
+Write-Host "Game: https://emberhelm.novafox.fr/"

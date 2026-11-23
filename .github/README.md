@@ -4,7 +4,7 @@
 
 A survival action game you play in the browser. You are an empty suit of armour kept alive by its last flame. Survive each night until dawn, defeat its guardian and take back your armour piece by piece.
 
-**Play:** https://lukalaurent.github.io/emberhelm/
+**Play:** https://emberhelm.novafox.fr
 
 - Runs of 5 to 9 minutes. Your sword strikes on its own, you move, dash and cast two skills.
 - A blessing to choose at every level, with relics like burning orbs, homing bolts and flame novas.

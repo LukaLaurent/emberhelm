@@ -4,7 +4,7 @@ A survival action game. You are an empty suit of armour kept alive by its last f
 
 ## Play
 
-Online: https://lukalaurent.github.io/emberhelm/
+Online: https://emberhelm.novafox.fr
 
 
 Double click `Emberhelm.cmd` in the project folder. It starts a small local server and opens the game in an app window. Node.js is required.
