@@ -8,7 +8,44 @@
     clearTimeout(App.saveT);
     App.saveT = setTimeout(() => { App.profile.lastSave = Date.now(); EH.Store.save('save', EH.Store.serialize(App.profile)); }, 300);
   };
-  App.saveNow = function () { if (!App.profile) return; App.profile.lastSave = Date.now(); EH.Store.saveSync('save', EH.Store.serialize(App.profile)); };
+  App.saveNow = function () { if (!App.profile) return; App.profile.lastSave = Date.now(); EH.Store.saveSync('save', EH.Store.serialize(App.profile)); App.cloudPushSoon(0); };
+  App.cloudPushSoon = function (delay) {
+    if (!EH.Cloud || !EH.Cloud.signedIn() || !App.cloudReady) return;
+    clearTimeout(App.cloudT);
+    App.cloudT = setTimeout(() => {
+      EH.Cloud.push(EH.Store.serialize(App.profile)).then(() => { App.cloudAt = Date.now(); }).catch(e => EH.Log.error('cloud push ' + (e && e.message || e)));
+    }, delay === undefined ? 4000 : delay);
+  };
+  App.adopt = function (remote) {
+    App.profile = M.migrate(remote);
+    App.profile.lastSave = Date.now();
+    EH.Store.saveSync('save', EH.Store.serialize(App.profile));
+    App.cloudReady = true;
+    if (!App.game) EH.UI.render();
+    EH.Hud.toast(t('cloudLoaded'), 'globe', '#5FE3D0');
+  };
+  App.cloudSync = async function () {
+    try {
+      const remote = await EH.Cloud.pull();
+      const local = App.profile;
+      if (!remote || !Array.isArray(remote.items)) { App.cloudReady = true; App.cloudPushSoon(0); return; }
+      if ((remote.lastSave || 0) <= (local.lastSave || 0) + 2000) { App.cloudReady = true; App.cloudPushSoon(0); return; }
+      if (!local.stats.runs) { App.adopt(remote); return; }
+      const rp = M.migrate(JSON.parse(JSON.stringify(remote)));
+      const card = (p, k) => `<button class="btn btn-ghost cloudpick" data-pick="${k}"><b>${t(k === 'r' ? 'cloudRemote' : 'cloudLocal')}</b><small>${t('runs')}: ${p.stats.runs}, ${t('rating')}: ${U.num(M.rating(p))}</small></button>`;
+      const m = document.getElementById('modal');
+      m.innerHTML = `<div class="mbox"><h2>${t('cloudPick')}</h2><div class="sub">${t('cloudPickDesc')}</div><div class="mrow">${card(rp, 'r')}${card(local, 'l')}</div></div>`;
+      m.classList.remove('hidden');
+      m.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+        m.classList.add('hidden');
+        if (b.dataset.pick === 'r') App.adopt(remote);
+        else { App.cloudReady = true; App.cloudPushSoon(0); }
+      });
+    } catch (e) {
+      EH.Log.error('cloud sync ' + (e && e.message || e));
+      EH.Hud.toast(t('cloudErr'), 'info', '#FF5A6A');
+    }
+  };
   App.saveSettings = function () { EH.Store.save('settings', EH.Settings); };
   App.reset = async function () {
     await EH.Store.clear();
@@ -222,6 +259,13 @@
     window.addEventListener('resize', () => { if (!App.game && !document.getElementById('menu').classList.contains('hidden')) EH.UI.render(); });
     embersBg();
     EH.UI.open('campaign');
+    if (EH.Cloud && EH.Cloud.configured()) {
+      EH.Cloud.onChange = u => {
+        if (u && !App.synced) { App.synced = true; App.cloudSync(); }
+        if (!u) { App.synced = false; App.cloudReady = false; }
+      };
+      EH.Cloud.init().catch(e => EH.Log.error('cloud init ' + (e && e.message || e)));
+    }
     const ld = document.getElementById('loading');
     ld.style.opacity = 0; setTimeout(() => ld.remove(), 500);
     if (EH.Platform && EH.Platform.loaded) EH.Platform.loaded();

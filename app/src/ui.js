@@ -323,6 +323,7 @@ ${items.length ? `<div class="inv">${items.map(it => itemCell(it, UI.sel)).join(
 <div class="setrow"><span>${t('shake')}</span>${seg('shake', [[true, t('on')], [false, t('off')]])}</div>
 <div class="setrow"><span>${t('numbers')}</span>${seg('numbers', [[true, t('on')], [false, t('off')]])}</div>
 <div class="setrow"><span>${t('autoBreak')}</span>${seg('autoBreak', [[true, t('on')], [false, t('off')]])}</div>
+${EH.Cloud && EH.Cloud.configured() ? `<div class="setrow"><span>${t('cloud')}<small class="muted" style="display:block;font-size:12px;margin-top:2px">${EH.Cloud.signedIn() ? U.esc(EH.Cloud.who()) : t('cloudDesc')}</small></span>${EH.Cloud.signedIn() ? `<button class="btn btn-ghost btn-sm" data-cloud="out">${t('signOut')}</button>` : `<button class="btn btn-primary btn-sm" data-cloud="in">${EH.icon('globe')}${t('signIn')}</button>`}</div>` : ''}
 <div class="setrow" style="display:block"><b>${t('controls')}</b><p class="muted" style="margin:6px 0 0;font-size:14px">${t('controlsKeys', { q: EH.Input.labels.q, e: EH.Input.labels.e })}<br>${t('controlsTouch')}</p></div>
 <div class="setrow"><span></span><button class="btn btn-danger btn-sm" data-reset>${EH.icon('trash')}${t('reset')}</button></div></div>`;
     m.classList.remove('hidden');
@@ -337,6 +338,12 @@ ${items.length ? `<div class="inv">${items.map(it => itemCell(it, UI.sel)).join(
     });
     m.querySelector('#sMus').oninput = e => { S.music = e.target.value / 100; EH.Audio.setVolumes(S.sfx, S.music); EH.App.saveSettings(); };
     m.querySelector('#sSfx').oninput = e => { S.sfx = e.target.value / 100; EH.Audio.setVolumes(S.sfx, S.music); EH.App.saveSettings(); };
+    const cb = m.querySelector('[data-cloud]');
+    if (cb) cb.onclick = () => {
+      cb.classList.add('off');
+      const job = cb.dataset.cloud === 'in' ? EH.Cloud.signIn() : EH.Cloud.signOut();
+      job.then(() => UI.settings()).catch(e => { EH.Log.error('cloud ' + (e && e.message || e)); EH.Hud.toast(t('cloudErr'), 'info', '#FF5A6A'); UI.settings(); });
+    };
     m.querySelector('[data-reset]').onclick = () => UI.confirm(t('resetConfirm'), () => EH.App.reset(), () => UI.settings());
   };
 

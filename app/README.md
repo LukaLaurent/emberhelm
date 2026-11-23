@@ -38,6 +38,10 @@ Saves go to `data/save.json` and settings to `data/settings.json`. Logs go to `l
 - **Stuck on a stage?** Each stage shows a recommended Might. Replay earlier stages to farm gear and embers, reroll and upgrade at the forge, then come back.
 - **Varek**, the Ashen Warden, guides you through the first steps.
 
+## Cloud save (web version only)
+
+Players can sign in with Google to keep their progress on every device. It uses Firebase (Authentication with Google, and Firestore). Fill `app/src/config.js` with the web app values from the Firebase console, publish the rules from `app/firebase/firestore.rules`, and add the site's domain to the authorized domains. Until `config.js` is filled, the option stays hidden. The CrazyGames build never uses it.
+
 ## Project layout
 
 - `app/index.html`, `app/style.css`: page and styles
