@@ -83,22 +83,7 @@
       ctx.fillStyle = '#FF8A2B';
       const a = Math.PI * 1.24; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 33, cy + Math.sin(a) * 33, 2.6, 0, Math.PI * 2); ctx.fill();
     }
-    const sword = gear.sword, full = sword && sword.rarity >= 3;
-    if (full || (sword && sword.rarity >= 1)) {
-      ctx.save();
-      ctx.shadowColor = full ? 'rgba(255,190,90,.9)' : 'rgba(255,190,90,0)'; ctx.shadowBlur = full ? 10 : 0;
-      const bg = ctx.createLinearGradient(0, 60, 0, 6);
-      if (full) { bg.addColorStop(0, '#FFB347'); bg.addColorStop(1, '#FFF6DA'); } else { bg.addColorStop(0, '#9AA3B6'); bg.addColorStop(1, '#EEF2F8'); }
-      ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.moveTo(105, 60); ctx.lineTo(111, 60); ctx.lineTo(110, 14); ctx.lineTo(108, 6); ctx.lineTo(106, 14); ctx.closePath(); ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = full ? gold(ctx, 58, 66) : '#7D879B'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(99, 62); ctx.lineTo(117, 62); ctx.stroke(); ctx.lineCap = 'butt';
-    } else {
-      ctx.fillStyle = steel(ctx, 104, 34, 112, 60, true); ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(105, 60); ctx.lineTo(111, 60); ctx.lineTo(111, 38); ctx.lineTo(108, 33); ctx.lineTo(106, 40); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#5A6274'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(101, 62); ctx.lineTo(115, 62); ctx.stroke(); ctx.lineCap = 'butt';
-    }
+    A.weapon(ctx, gear.sword);
     if (has('gauntlets')) {
       ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
       [[52, 64], [108, 64]].forEach(([x, y]) => { ctx.fillStyle = radial(ctx, x, y, 9, ['#EEF2F8', '#9AA3B6', '#454E64']); ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
@@ -125,6 +110,59 @@
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 14); ctx.stroke();
     }
     return c;
+  };
+
+  A.weapon = function (ctx, it) {
+    const wk = it ? (it.wk || 'sword') : 'sword', r = it ? it.rarity : 0, full = r >= 3, worn = !it || r === 0;
+    const metal = (x0, y0, x1, y1) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      if (full) { g.addColorStop(0, '#FFB347'); g.addColorStop(1, '#FFF6DA'); }
+      else if (worn) { g.addColorStop(0, '#5A6274'); g.addColorStop(1, '#9AA0AE'); }
+      else { g.addColorStop(0, '#9AA3B6'); g.addColorStop(1, '#EEF2F8'); }
+      return g;
+    };
+    const wood = '#5A3E28', trim = full ? gold(ctx, 50, 70) : '#7D879B';
+    ctx.save();
+    ctx.lineJoin = 'round';
+    if (full) { ctx.shadowColor = 'rgba(255,190,90,.9)'; ctx.shadowBlur = 10; }
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+    if (wk === 'sword') {
+      ctx.fillStyle = metal(0, 60, 0, 6);
+      ctx.beginPath(); ctx.moveTo(105, 60); ctx.lineTo(111, 60); ctx.lineTo(110, worn ? 36 : 14); ctx.lineTo(108, worn ? 31 : 6); ctx.lineTo(106, worn ? 38 : 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = trim; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(100, 62); ctx.lineTo(116, 62); ctx.stroke();
+    } else if (wk === 'axe') {
+      ctx.strokeStyle = wood; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(108, 70); ctx.lineTo(108, 10); ctx.stroke();
+      ctx.fillStyle = metal(96, 30, 126, 8); ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(108, 14); ctx.quadraticCurveTo(126, 10, 128, 26); ctx.quadraticCurveTo(122, 30, 108, 28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(108, 14); ctx.quadraticCurveTo(92, 12, 90, 25); ctx.quadraticCurveTo(96, 28, 108, 27); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (wk === 'spear') {
+      ctx.strokeStyle = wood; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(108, 76); ctx.lineTo(108, 14); ctx.stroke();
+      ctx.fillStyle = metal(0, 16, 0, 0); ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(108, 0); ctx.lineTo(112.5, 12); ctx.lineTo(108, 17); ctx.lineTo(103.5, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = trim; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(104, 19); ctx.lineTo(112, 19); ctx.stroke();
+    } else if (wk === 'daggers') {
+      [[52, 1], [108, 1]].forEach(([x]) => {
+        ctx.fillStyle = metal(0, 62, 0, 34); ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(x - 2.5, 58); ctx.lineTo(x + 2.5, 58); ctx.lineTo(x + 1.5, 40); ctx.lineTo(x, 34); ctx.lineTo(x - 1.5, 40); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.save(); ctx.shadowBlur = 0; ctx.strokeStyle = trim; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 5, 59); ctx.lineTo(x + 5, 59); ctx.stroke(); ctx.restore();
+      });
+    } else if (wk === 'hammer') {
+      ctx.strokeStyle = wood; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(108, 70); ctx.lineTo(108, 20); ctx.stroke();
+      ctx.fillStyle = metal(96, 26, 120, 6); ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(95, 8, 26, 15, 3); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(100, 15.5); ctx.lineTo(116, 15.5); ctx.stroke();
+    } else if (wk === 'scythe') {
+      ctx.strokeStyle = wood; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(110, 78); ctx.lineTo(108, 8); ctx.stroke();
+      ctx.fillStyle = metal(70, 20, 110, 4); ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(108, 8); ctx.quadraticCurveTo(84, 2, 66, 22); ctx.quadraticCurveTo(86, 12, 108, 15); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (wk === 'staff') {
+      ctx.strokeStyle = wood; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(108, 74); ctx.lineTo(108, 18); ctx.stroke();
+      ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(108, 13, 7, Math.PI * .15, Math.PI * .85, true); ctx.stroke();
+      ctx.shadowColor = '#FF8A2B'; ctx.shadowBlur = 14;
+      ctx.fillStyle = radial(ctx, 108, 12, 6, ['#FFF4C8', '#FFB347', '#E0480F']); ctx.beginPath(); ctx.arc(108, 12, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    ctx.lineCap = 'butt';
   };
 
   function hood(ctx, r, col, eye, opt) {
@@ -197,6 +235,33 @@
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 8; ctx.fillStyle = eye;
       ctx.beginPath(); ctx.ellipse(-r * .3, -r * .35, r * .16, r * .09, -.3, 0, Math.PI * 2); ctx.ellipse(r * .3, -r * .35, r * .16, r * .09, .3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    } else if (type === 'archer') {
+      hood(ctx, r, col, eye);
+      ctx.strokeStyle = '#B9AE98'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, -r * .2, r * 1.25, -Math.PI * .85, -Math.PI * .15); ctx.stroke();
+      ctx.strokeStyle = 'rgba(230,220,200,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.cos(-Math.PI * .85) * r * 1.25, -r * .2 + Math.sin(-Math.PI * .85) * r * 1.25); ctx.lineTo(Math.cos(-Math.PI * .15) * r * 1.25, -r * .2 + Math.sin(-Math.PI * .15) * r * 1.25); ctx.stroke();
+      ctx.lineCap = 'butt';
+    } else if (type === 'priest') {
+      ctx.fillStyle = 'rgba(156,255,176,.14)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.6, 0, Math.PI * 2); ctx.fill();
+      hood(ctx, r, col, eye);
+      ctx.strokeStyle = '#6B5A3A'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(r * .9, r * .8); ctx.lineTo(r * .9, -r * 1.5); ctx.stroke();
+      ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 8; ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(r * .9, -r * 1.6, r * .22, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    } else if (type === 'knight') {
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, r * .25, r * 1.1, r * .95, 0, 0, Math.PI * 2); ctx.fill();
+      [-1, 1].forEach(sd => { ctx.fillStyle = radial(ctx, sd * r * .85, r * .05, r * .5, ['#8A90A0', '#4A4E5E', '#22242E']); ctx.strokeStyle = '#141826'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(sd * r * .85, r * .05, r * .42, r * .5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+      ctx.fillStyle = radial(ctx, 0, 0, r, ['#9AA0AE', '#5A6070', '#262A34']); ctx.strokeStyle = '#141826'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, r * .78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#07080F'; ctx.fillRect(-r * .45, -r * .42, r * .9, r * .16);
+      ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 6; ctx.fillStyle = eye; ctx.fillRect(-r * .32, -r * .39, r * .2, r * .1); ctx.fillRect(r * .12, -r * .39, r * .2, r * .1); ctx.restore();
+      ctx.fillStyle = '#8E2433'; ctx.beginPath(); ctx.moveTo(-r * .12, -r * .7); ctx.quadraticCurveTo(0, r * .6, r * .12, -r * .7); ctx.closePath(); ctx.fill();
+    } else if (type === 'bloat') {
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, r * .25, r * 1.1, r * 1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = radial(ctx, 0, 0, r * 1.1, ['#7A8A4A', '#4A5A2A', '#1E2410']); ctx.strokeStyle = '#8FA05A'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(200,255,106,.5)';
+      [[-.4, .2, .18], [.35, .35, .14], [.1, -.1, .1], [-.1, .55, .12]].forEach(([x, y, q]) => { ctx.beginPath(); ctx.arc(x * r, y * r, q * r, 0, Math.PI * 2); ctx.fill(); });
+      ctx.save(); ctx.shadowColor = eye; ctx.shadowBlur = 6; ctx.fillStyle = eye;
+      ctx.beginPath(); ctx.ellipse(-r * .3, -r * .5, r * .12, r * .09, 0, 0, Math.PI * 2); ctx.ellipse(r * .3, -r * .5, r * .12, r * .09, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     } else hood(ctx, r, col, eye);
     cache[key] = { c, pad };
     return cache[key];

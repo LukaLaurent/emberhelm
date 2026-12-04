@@ -20,6 +20,12 @@
     G.ev = []; G.choice = null; G.pending = 0; G.over = null; G.endT = 0;
     G.minHpRatio = 1; G.shake = 0; G.dawn = 0; G.bossT = endless ? 300 : 0; G.bossCount = 0;
     G.revived = 0; G.adRevive = false;
+    G.omens = endless ? [] : (opt.omens || []).filter(k => D.OMENS[k]);
+    G.om = {}; for (const k of G.omens) G.om[k] = true;
+    G.omenB = M.omenBonus(G.omens);
+    if (G.om.exile) G.shrineDone = true;
+    G.combo = 0; G.comboT = 0; G.bestCombo = 0; G.slain = {}; G.casts = 0; G.chests = 0; G.rifts = 0; G.poisUsed = 0;
+    G.totems = []; G.banned = new Set(); G.adRerolls = 0;
     G.seed = U.rng(Date.now() & 0xffff);
     const base = M.computeStats(profile);
     const P = G.player = {
@@ -34,12 +40,17 @@
     G.recalc();
     P.hp = P.maxHp;
     P.revives = (P.passive.id === 'phoenix' ? 1 : 0) + (P.st.legends.includes('rebirth') ? 1 : 0) + (P.st.revive ? 1 : 0);
+    const raw = P.st.raw;
+    P.dashMax = 1 + (raw.dashes || 0); P.dashN = P.dashMax;
+    G.freeRerolls = raw.rerolls || 0; G.banishes = raw.banish || 0;
+    G.pending = raw.headStart || 0;
+    P.frenzy = []; P.blade = { x: P.x, y: P.y, mode: 'idle', cd: 1 }; P.stormT = 0; P.haloT = 0; P.sparkT = 1; P.rainT = 1.5;
     G.ev.push({ t: 'start' });
   }
   EH.Game = Game;
   const GP = Game.prototype;
 
-  const SPAWN_W = { hollow: 1, wolf: .45, brute: .28, wraith: .5, husk: .5, shade: .4 };
+  const SPAWN_W = { hollow: 1, wolf: .45, brute: .28, wraith: .5, husk: .5, shade: .4, archer: .42, priest: .2, knight: .26, bloat: .28 };
   EH.propsAt = function (theme, cx, cy) {
     const th = D.THEMES[theme];
     const r = U.rng((cx * 73856093) ^ (cy * 19349663) ^ theme.length * 83492791);
@@ -55,8 +66,10 @@
     P.st = M.computeStats(this.profile, P.bonus);
     P.maxHp = P.st.maxHp;
     P.hp = Math.min(P.maxHp, hpRatio * P.maxHp);
-    P.reach = 92 * (1 + P.st.area / 100);
-    P.arc = Math.min(Math.PI * 1.6, (Math.PI * .72) * (1 + P.st.area / 160));
+    const W = P.st.W;
+    P.wk = P.st.wk; P.W = W;
+    P.reach = W.reach * (1 + P.st.area / 100);
+    P.arc = W.arc >= 2 ? Math.PI * 2 : Math.min(Math.PI * 1.6, (Math.PI * W.arc) * (1 + P.st.area / 160));
     P.speed = 205 * (1 + P.st.move / 100);
     P.magnet = 95 * (1 + P.st.pickup / 100);
   };
@@ -65,12 +78,14 @@
     if (this.endless) return Math.min(1.4, this.time / 900);
     return Math.min(1, this.time / this.dur);
   };
-  GP.hpMult = function () {
+  GP.hpMult = function () { return this.hpMult0() * (this.om && this.om.hides ? 1.5 : 1); };
+  GP.dmgMult = function () { return this.dmgMult0() * (this.om && this.om.blood ? 1.4 : 1); };
+  GP.hpMult0 = function () {
     if (this.endless) { const m = this.time / 60; return Math.pow(2.25, 7) * (1 + m * .3 + m * m * .015); }
     if (this.nightmare) return Math.pow(2.25, 7) * 2.6 * Math.pow(1.45, this.stage - 1) * (1 + 1.5 * Math.pow(this.depth(), 1.2));
     return Math.pow(2.25, this.stage - 1) * (this.def.diff || 1) * (1 + 1.5 * Math.pow(this.depth(), 1.2));
   };
-  GP.dmgMult = function () {
+  GP.dmgMult0 = function () {
     if (this.endless) { const m = this.time / 60; return Math.pow(1.47, 7) * (1 + m * .2 + m * m * .02); }
     if (this.nightmare) return Math.pow(1.47, 7) * 1.5 * Math.pow(1.18, this.stage - 1) * (1 + .7 * this.depth());
     return Math.pow(1.47, this.stage - 1) * (1 + .7 * this.depth());
@@ -111,7 +126,9 @@
 
   GP.rollDmg = function (base, forceCrit) {
     const st = this.player.st;
-    let mult = 1 + (this.player.cryT > 0 ? .4 * Math.sqrt(this.cryPow || 1) : 0);
+    const P = this.player;
+    let mult = 1 + (P.cryT > 0 ? .4 * Math.sqrt(this.cryPow || 1) : 0);
+    if (P.passive.id === 'wrath') mult *= 1 + Math.max(0, 1 - P.hp / P.maxHp) * (.4 + .1 * P.passive.lvl);
     const crit = forceCrit || Math.random() * 100 < st.crit;
     if (crit) mult *= 1 + st.critDmg / 100;
     return { dmg: base * mult, crit };
@@ -120,7 +137,15 @@
   GP.hit = function (e, dmg, o) {
     if (e.dead) return;
     o = o || {};
+    const P = this.player;
+    if (e.burnT > 0 && P.st.legends.includes('conflag')) dmg *= 1.3;
     e.hp -= dmg;
+    if (o.crit && P.stormT <= 0 && P.st.legends.includes('storm')) {
+      P.stormT = .5;
+      this.fx.push({ k: 'zap', pts: [[e.x, e.y - 260], [e.x + U.rand(-20, 20), e.y - 130], [e.x, e.y]], t: 0, life: .3 });
+      this.near(e.x, e.y, 70, o2 => { if (o2 !== e) this.hit(o2, P.st.damage * 1.2, { noBrand: true, text: false }); });
+      e.hp -= P.st.damage * 1.2;
+    }
     e.flash = .12;
     if (o.kb && !e.boss) { const a = U.angle(this.player.x, this.player.y, e.x, e.y); const m = o.kb / (e.mass || 1); e.kx += Math.cos(a) * m; e.ky += Math.sin(a) * m; }
     if (o.stun && !e.boss) e.stun = Math.max(e.stun, o.stun);
@@ -143,6 +168,16 @@
     e.dead = true;
     const P = this.player, st = P.st;
     this.kills++;
+    this.slain[e.type] = (this.slain[e.type] || 0) + 1;
+    this.combo++; this.comboT = 2.6;
+    if (this.combo > this.bestCombo) this.bestCombo = this.combo;
+    if (this.combo % 50 === 0) {
+      const bonus = Math.round(6 * Math.pow(1.16, (this.nightmare ? 8 + this.stage : Math.min(this.stage, 9)) - 1) * (this.combo / 50) * (1 + st.embers / 100));
+      this.embers += bonus;
+      this.ev.push({ t: 'combo', n: this.combo, emb: bonus });
+    }
+    if (st.legends.includes('frenzy')) { P.frenzy.push(4); if (P.frenzy.length > 20) P.frenzy.shift(); }
+    if (e.def.bile && !e.boss) this.zones.push({ k: 'bile', x: e.x, y: e.y, r: 72, t: 0, life: 4.5, dps: e.dmg * .9, tick: .3 });
     const em = (e.def.embers || 1) * .5 * Math.pow(1.16, (this.nightmare ? 8 + this.stage : Math.min(this.stage, 9)) - 1) * (1 + st.embers / 100) * (e.elite ? 8 : 1) * (e.boss ? 60 : 1);
     this.embers += em;
     this.fx.push({ k: 'death', x: e.x, y: e.y, r: e.r, c: e.def.color, t: 0, life: .45 });
@@ -183,7 +218,7 @@
   };
   GP.dropItem = function (x, y, minRarity) {
     const prof = this.profile;
-    const rar = M.rollRarity(this.player.st.luck, this.depth() * (this.endless ? 1.2 : .9) + (this.stage - 1) * .06 + (this.nightmare ? .8 : 0), minRarity);
+    const rar = M.rollRarity(this.player.st.luck + this.omenB.luck, this.depth() * (this.endless ? 1.2 : .9) + (this.stage - 1) * .06 + (this.nightmare ? .8 : 0), minRarity, this.nightmare || this.endless ? 1 + this.omenB.luck / 100 : 0);
     const it = M.makeItem(M.dropSlot(prof), rar, this.lootLevel());
     this.drop('item', x, y, { item: it, vx: U.rand(-60, 60), vy: U.rand(-60, 60) });
     if (rar >= 3 && !this.boss) { this.slowT = rar >= 4 ? .9 : .5; this.fx.push({ k: 'ring', x, y, r: 220, c: D.RARITY[rar].color, t: 0, life: .8 }); }
@@ -201,7 +236,7 @@
   GP.hurt = function (dmg, src) {
     const P = this.player;
     if (P.inv > 0 || P.hp <= 0 || this.over) return;
-    if (Math.random() * 100 < P.st.block) { this.fx.push({ k: 'block', x: P.x, y: P.y, t: 0, life: .35 }); this.ev.push({ t: 'block' }); return; }
+    if (Math.random() * 100 < P.st.block) { this.fx.push({ k: 'block', x: P.x, y: P.y, t: 0, life: .35 }); this.ev.push({ t: 'block' }); if (P.st.legends.includes('aegis')) this.heal(P.maxHp * .04); return; }
     const K = 100 * Math.pow(this.dmgMult(), .95);
     let d = dmg * (1 - P.st.armor / (P.st.armor + K));
     if (P.st.legends.includes('bastion') && P.hp < P.maxHp * .35) d *= .65;
@@ -230,7 +265,7 @@
     const hm = this.hpMult() * (o.hpMul || 1), dm = this.dmgMult() * (o.dmgMul || 1);
     const e = {
       type, def, x, y, r: def.r * (o.size || 1), hp: def.hp * hm, maxHp: def.hp * hm, dmg: def.dmg * dm,
-      speed: def.speed * (o.spd || 1) * U.rand(.92, 1.08), kx: 0, ky: 0, stun: 0, root: 0, burn: 0, burnT: 0, flash: 0,
+      speed: def.speed * (o.spd || 1) * U.rand(.92, 1.08) * (this.om.haste ? 1.2 : 1), healT: U.rand(2, 3.5), chargeT: U.rand(3, 5), kx: 0, ky: 0, stun: 0, root: 0, burn: 0, burnT: 0, flash: 0,
       hitCd: 0, shotT: U.rand(1, 2.5), blinkT: U.rand(2, 4), mass: (def.mass || 1) * (o.size || 1), elite: !!o.elite, wob: Math.random() * 6, dead: false, orbCd: 0
     };
     this.enemies.push(e);
@@ -257,6 +292,7 @@
     const st = this.endless ? 9 : this.stage;
     let rate = (1.1 + 5.2 * Math.pow(Math.min(dep, 1), 1.15)) * (1 + .1 * (st - 1));
     if (this.endless) rate *= 1 + this.time / 600;
+    if (this.om.swarm) rate *= 1.35;
     if (this.boss) rate *= .35 + (this.bossTime || 0) / 45;
     if (this.time < 4) rate = 0;
     const cap = this.boss ? 110 : 240;
@@ -321,7 +357,7 @@
     }
   };
 
-  const POI_KINDS = ['chest', 'chest', 'spring', 'well', 'cairn'];
+  const POI_KINDS = ['chest', 'chest', 'spring', 'well', 'cairn', 'rift', 'altar'];
   GP.updatePois = function (dt) {
     const P = this.player;
     this.poiT -= dt;
@@ -330,7 +366,7 @@
       if (this.pois.length < 3 && !this.boss) {
         const kind = P.hp < P.maxHp * .5 && Math.random() < .5 ? 'spring' : U.pick(POI_KINDS);
         const [x, y] = this.spawnPos(U.rand(750, 1100));
-        this.pois.push({ kind, x, y, r: kind === 'spring' ? 80 : 60, t: 0, life: 100, prog: 0, pool: P.maxHp * .45 });
+        this.pois.push({ kind, x, y, r: kind === 'spring' ? 80 : kind === 'rift' ? 150 : 60, t: 0, life: kind === 'rift' ? 140 : 100, prog: 0, pool: P.maxHp * .45, spawnA: 0 });
         this.ev.push({ t: 'poi', kind });
       }
     }
@@ -339,13 +375,45 @@
       if (o.done) continue;
       const inside = U.dist2(P.x, P.y, o.x, o.y) < (o.r + P.r) * (o.r + P.r);
       if (o.kind === 'spring') {
-        if (inside && P.hp < P.maxHp && o.pool > 0) { const h = Math.min(o.pool, P.maxHp * .1 * dt); o.pool -= h; this.heal(h); o.using = true; } else o.using = false;
+        if (inside && P.hp < P.maxHp && o.pool > 0) { const h = Math.min(o.pool, P.maxHp * .1 * dt); o.pool -= h; this.heal(h); o.using = true; if (!o.counted) { o.counted = true; this.poisUsed++; } } else o.using = false;
         if (o.pool <= 0) { o.done = true; o.t = o.life - 1; }
+        continue;
+      }
+      if (o.kind === 'rift') {
+        if (inside) {
+          o.prog += dt / 12; o.t = Math.min(o.t, o.life - 20);
+          o.spawnA += dt * (2.2 + this.depth() * 2);
+          const pool = this.pool();
+          while (o.spawnA >= 1) { o.spawnA--; const a = Math.random() * Math.PI * 2; this.spawnEnemy(U.weighted(pool, k => SPAWN_W[k] || 1), o.x + Math.cos(a) * (o.r + 160), o.y + Math.sin(a) * (o.r + 160)); }
+          o.active = true;
+        } else { o.prog = Math.max(0, o.prog - dt / 30); o.active = false; }
+        if (o.prog >= 1) {
+          o.done = true; o.t = o.life - .6; this.rifts++; this.poisUsed++;
+          const sIdx = this.nightmare ? 8 + this.stage : Math.min(this.stage, 9);
+          const em = Math.round(45 * Math.pow(1.16, sIdx - 1) * (1 + P.st.embers / 100) * (1 + this.depth()));
+          this.embers += em;
+          this.dropItem(o.x, o.y, 2);
+          if (Math.random() < .35) this.drop('skill', o.x + 20, o.y, { id: M.rollSkill(this.profile) });
+          this.fx.push({ k: 'ring', x: o.x, y: o.y, r: 260, c: '#FF7A3A', t: 0, life: .8 });
+          this.ev.push({ t: 'poiOpen', kind: 'rift', n: em });
+        }
+        continue;
+      }
+      if (o.kind === 'altar') {
+        if (inside) o.prog += dt / 1.1; else o.prog = Math.max(0, o.prog - dt);
+        if (o.prog >= 1) {
+          o.done = true; o.t = o.life - .6; this.poisUsed++;
+          P.hp = Math.max(1, P.hp - P.hp * .3); P.flash = .3;
+          this.minHpRatio = Math.min(this.minHpRatio, P.hp / P.maxHp);
+          this.pending++;
+          this.fx.push({ k: 'ring', x: o.x, y: o.y, r: 180, c: '#FF4D6D', t: 0, life: .7 });
+          this.ev.push({ t: 'poiOpen', kind: 'altar' });
+        }
         continue;
       }
       if (o.kind === 'cairn') {
         if (inside) {
-          o.done = true; o.t = o.life - .6;
+          o.done = true; o.t = o.life - .6; this.poisUsed++;
           const e = this.spawnEnemy(U.pick(this.pool().filter(k => k !== 'wolf')) || 'hollow', o.x + 60, o.y, { elite: true, hpMul: 9, dmgMul: 1.5, size: 1.5, spd: .9 });
           e.cursed = true;
           this.fx.push({ k: 'ring', x: o.x, y: o.y, r: 140, c: '#B072F2', t: 0, life: .6 });
@@ -355,8 +423,9 @@
       }
       if (inside) o.prog += dt / (o.kind === 'chest' ? .8 : 1); else o.prog = Math.max(0, o.prog - dt);
       if (o.prog >= 1) {
-        o.done = true; o.t = o.life - .6;
+        o.done = true; o.t = o.life - .6; this.poisUsed++;
         if (o.kind === 'chest') {
+          this.chests++;
           const sIdx = this.nightmare ? 8 + this.stage : Math.min(this.stage, 9);
           const em = Math.round(30 * Math.pow(1.16, sIdx - 1) * (1 + P.st.embers / 100) * (1 + this.depth()));
           this.embers += em;
@@ -493,7 +562,7 @@
     }
   };
 
-  GP.riteOptions = function (n) {
+  GP.riteOptions = function (n, exclude) {
     const P = this.player;
     const relicsOwned = Object.keys(P.relics).length;
     const cand = [];
@@ -502,7 +571,8 @@
       const have = r.kind === 'relic' ? (P.relics[id] || 0) : (P.rites[id] || 0);
       if (have >= r.max) continue;
       if (r.kind === 'heal') continue;
-      if (r.kind === 'relic' && !have && relicsOwned >= 3) continue;
+      if (r.kind === 'relic' && !have && relicsOwned >= 3 + (P.st.raw.relicSlots || 0)) continue;
+      if (this.banned.has(id) || (exclude && exclude.includes(id))) continue;
       if (id === 'fortune' && this.boss) continue;
       let w = r.kind === 'relic' ? (have ? 1.6 : (relicsOwned < 2 ? 2.2 : 1.1)) : r.kind === 'skill' ? .8 : 1;
       cand.push({ id, w });
@@ -516,10 +586,20 @@
     if (out.length < n || P.hp < P.maxHp * .35) { if (out.length >= n) out.pop(); out.push('heal'); }
     return out;
   };
-  GP.rerollChoice = function () {
-    if ((this.rerolls || 0) >= 3 || !this.choice) return false;
-    this.rerolls = (this.rerolls || 0) + 1;
-    this.choice = this.riteOptions(this.choice.length);
+  GP.rerollChoice = function (ad) {
+    if (!this.choice) return false;
+    if (ad) { if (this.adRerolls >= 3) return false; this.adRerolls++; }
+    else { if (this.freeRerolls <= 0) return false; this.freeRerolls--; }
+    this.choice = this.riteOptions(this.choice.length, this.choice);
+    return true;
+  };
+  GP.banishRite = function (id) {
+    if (!this.choice || this.banishes <= 0 || D.RITES[id].kind === 'heal') return false;
+    this.banishes--;
+    this.banned.add(id);
+    const i = this.choice.indexOf(id);
+    const alt = this.riteOptions(1, this.choice)[0];
+    if (alt && alt !== 'heal') this.choice[i] = alt; else this.choice.splice(i, 1);
     return true;
   };
   GP.offerChoice = function () {
@@ -561,15 +641,7 @@
         break;
       }
       case 'meteor': {
-        let tgt = null, best = -1;
-        let n = 0;
-        for (const e of this.enemies) {
-          if (e.dead || U.dist2(P.x, P.y, e.x, e.y) > 520 * 520) continue;
-          if (n++ > 45) break;
-          let c = 0; this.near(e.x, e.y, 120, () => c++);
-          if (c > best) { best = c; tgt = e; }
-        }
-        const x = tgt ? tgt.x : P.x + Math.cos(P.facing) * 200, y = tgt ? tgt.y : P.y + Math.sin(P.facing) * 200;
+        const [x, y] = this.clusterAt(520, P.facing);
         this.tele.push({ k: 'meteor', x, y, r: 150 * area, t: 0, life: .55, dmg: Wd * 8.5 * pw, friendly: true });
         break;
       }
@@ -587,6 +659,36 @@
         this.near(P.x, P.y, 270, e => this.hit(e, 0, { kb: 300, stun: .5, text: false }));
         break;
       }
+      case 'step': {
+        const ang = P.moving ? P.moveAng : P.facing;
+        const dmg = Wd * 3.2 * pw, r = 115 * area;
+        this.fx.push({ k: 'puff', x: P.x, y: P.y, r: 26, t: 0, life: .4 });
+        this.blast(P.x, P.y, r, dmg, '#FF8A2B');
+        P.x = U.clamp(P.x + Math.cos(ang) * 270, 30, W - 30); P.y = U.clamp(P.y + Math.sin(ang) * 270, 30, H - 30);
+        P.inv = Math.max(P.inv, .35);
+        this.fx.push({ k: 'boom', x: P.x, y: P.y, r, t: 0, life: .4 });
+        this.blast(P.x, P.y, r, dmg, '#FFC65A');
+        break;
+      }
+      case 'totem': {
+        this.totems.push({ x: P.x, y: P.y, t: 0, life: 8, shotT: 0, dmg: Wd * 1.25 * pw });
+        if (this.totems.length > 3) this.totems.shift();
+        break;
+      }
+      case 'vortex': {
+        const [x, y] = this.clusterAt(520, P.facing);
+        this.zones.push({ k: 'vortex', x, y, r: 230 * area, t: 0, life: 3, dps: Wd * 1.7 * pw, tick: 0 });
+        break;
+      }
+      case 'pillars': {
+        const n = 7;
+        for (let i = 0; i < n; i++) {
+          const a = i / (n - 1) * Math.PI * 2 + this.time, d = i === n - 1 ? 0 : 160 * area;
+          const tg = i < 3 ? this.nearest(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 200) : null;
+          this.tele.push({ k: 'pillar', x: tg ? tg.x : P.x + Math.cos(a) * d, y: tg ? tg.y : P.y + Math.sin(a) * d, r: 72 * area, t: 0, life: .4 + i * .07, dmg: Wd * 4.2 * pw, friendly: true });
+        }
+        break;
+      }
       case 'chains': {
         const r = 270 * area;
         this.fx.push({ k: 'chains', x: P.x, y: P.y, r, t: 0, life: .6 });
@@ -594,6 +696,8 @@
         break;
       }
     }
+    this.casts++;
+    if (P.passive.id === 'echo') { const r = 150 * area; this.fx.push({ k: 'nova', x: P.x, y: P.y, r, t: 0, life: .35 }); this.near(P.x, P.y, r, e => { const d = this.rollDmg(Wd * (1.4 + .3 * P.passive.lvl) * (1 + P.st.skill / 100)); this.hit(e, d.dmg, { crit: d.crit, kb: 60, burn: Wd * .3, burnT: 2 }); }); }
     const cdBase = D.SKILLS[s.id].cd * Math.pow(.88, s.emp || 0);
     s.cdMax = cdBase * (1 - P.st.cdr / 100);
     s.cd = s.cdMax;
@@ -601,11 +705,24 @@
     return true;
   };
 
+  GP.clusterAt = function (range, fallbackAng) {
+    const P = this.player;
+    let tgt = null, best = -1, n = 0;
+    for (const e of this.enemies) {
+      if (e.dead || U.dist2(P.x, P.y, e.x, e.y) > range * range) continue;
+      if (n++ > 45) break;
+      let c = 0; this.near(e.x, e.y, 120, () => c++);
+      if (c > best) { best = c; tgt = e; }
+    }
+    return tgt ? [tgt.x, tgt.y] : [P.x + Math.cos(fallbackAng) * 200, P.y + Math.sin(fallbackAng) * 200];
+  };
+  GP.dashFull = function () { return 3.2 * (1 - this.player.st.cdr / 200); };
   GP.dash = function () {
     const P = this.player;
-    if (P.dashCd > 0 || this.over || P.hp <= 0) return false;
+    if (P.dashN <= 0 || this.over || P.hp <= 0 || P.dashT > 0) return false;
     P.dashT = .17; P.dashAng = P.moving ? P.moveAng : P.facing; P.inv = Math.max(P.inv, .22);
-    P.dashCd = 3.2 * (1 - P.st.cdr / 200);
+    P.dashN--;
+    if (P.dashCd <= 0) P.dashCd = this.dashFull();
     this.ev.push({ t: 'dash' });
     return true;
   };
@@ -638,6 +755,8 @@
     this.attack(dt);
     this.skillsTick(dt);
     this.relicsTick(dt);
+    this.relicsTick2(dt);
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     if (!this.endless && this.phase === 'night' && this.time >= this.dur) { this.phase = 'boss'; this.spawnBoss(this.def.boss); }
     if (this.endless && this.time >= this.bossT) { this.bossT += 300; this.spawnBoss(U.pick(Object.keys(D.BOSSES))); }
     if (!this.endless) this.dawn = Math.min(.55, this.time / this.dur * .55);
@@ -671,7 +790,9 @@
     P.y = U.clamp(P.y + P.vy * dt, 30, H - 30);
     if (P.inv > 0) P.inv -= dt;
     if (P.flash > 0) P.flash -= dt;
-    if (P.dashCd > 0) P.dashCd -= dt;
+    if (P.dashN < P.dashMax) { P.dashCd -= dt; if (P.dashCd <= 0) { P.dashN++; P.dashCd = P.dashN < P.dashMax ? this.dashFull() : 0; } }
+    if (P.stormT > 0) P.stormT -= dt;
+    if (P.frenzy.length) { for (let i = 0; i < P.frenzy.length; i++) P.frenzy[i] -= dt; while (P.frenzy.length && P.frenzy[0] <= 0) P.frenzy.shift(); }
     const regen = P.st.regen * (P.passive.id === 'will' && P.hp < P.maxHp * .5 ? 2 : 1);
     if (P.hp > 0) P.hp = Math.min(P.maxHp, P.hp + regen * dt);
     if (P.swingT > 0) P.swingT -= dt;
@@ -679,8 +800,8 @@
   };
 
   GP.attack = function (dt) {
-    const P = this.player;
-    let spdMul = 1 + (P.cryT > 0 ? .3 : 0);
+    const P = this.player, W = P.W;
+    let spdMul = 1 + (P.cryT > 0 ? .3 : 0) + P.frenzy.length * .02;
     if (P.passive.id === 'fury') {
       let c = 0; this.near(P.x, P.y, 160, () => c++);
       const per = .04 * (1 + .25 * (P.passive.lvl - 1));
@@ -688,28 +809,40 @@
     }
     P.atkT -= dt * spdMul;
     if (P.atkT > 0) return;
-    const t = this.nearest(P.x, P.y, P.reach + 30);
+    const t = this.nearest(P.x, P.y, W.ranged ? P.reach : P.reach + 30);
     if (!t) { P.atkT = 0; return; }
     P.atkT = P.st.interval;
     P.swingCount++;
     const ang = U.angle(P.x, P.y, t.x, t.y);
-    P.facing = ang; P.swingAng = ang; P.swingT = .2; P.swingDir = P.swingCount % 2 ? 1 : -1;
+    P.facing = ang; P.swingAng = ang; P.swingT = W.swing; P.swingDur = W.swing; P.swingDir = P.swingCount % 2 ? 1 : -1;
     const legend = P.st.legends;
     const forceCrit = legend.includes('cruel') && P.swingCount % 10 === 0;
-    const base = P.st.damage * (forceCrit ? 2 : 1);
-    let hits = 0;
-    this.near(P.x, P.y, P.reach, e => {
-      const a = U.angle(P.x, P.y, e.x, e.y);
-      if (Math.abs(U.angDiff(ang, a)) <= P.arc / 2 + Math.atan2(e.r, Math.max(1, Math.sqrt(U.dist2(P.x, P.y, e.x, e.y))))) {
-        const d = this.rollDmg(base, forceCrit);
-        this.hit(e, d.dmg, { crit: d.crit, kb: 60 });
-        hits++;
+    const base = P.st.hitDmg * (forceCrit ? 2 : 1);
+    let hits = 0, dealt = 0;
+    if (W.ranged) {
+      const a = ang + U.rand(-.05, .05);
+      this.pproj.push({ k: 'fire', x: P.x + Math.cos(a) * 20, y: P.y + Math.sin(a) * 20, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, ang: a, r: 11, dmg: base, crit: forceCrit, pierce: 1, t: 0, life: .9, hit: new Set(), blastR: 52 * (1 + P.st.area / 150) });
+    } else {
+      this.near(P.x, P.y, P.reach, e => {
+        const a = U.angle(P.x, P.y, e.x, e.y);
+        if (P.arc >= Math.PI * 2 - .01 || Math.abs(U.angDiff(ang, a)) <= P.arc / 2 + Math.atan2(e.r, Math.max(1, Math.sqrt(U.dist2(P.x, P.y, e.x, e.y))))) {
+          const d = this.rollDmg(base, forceCrit);
+          this.hit(e, d.dmg, { crit: d.crit, kb: W.kb });
+          hits++; dealt += d.dmg;
+        }
+      });
+      if (W.shock) {
+        const sx = P.x + Math.cos(ang) * P.reach * .75, sy = P.y + Math.sin(ang) * P.reach * .75, r = 78 * (1 + P.st.area / 150);
+        this.fx.push({ k: 'shock', x: sx, y: sy, r, t: 0, life: .4 });
+        this.near(sx, sy, r, e => { const d = this.rollDmg(base * .55); this.hit(e, d.dmg, { crit: d.crit, stun: .45, text: false }); dealt += d.dmg; });
+        this.shake = Math.min(8, this.shake + 1.5);
       }
-    });
+    }
+    if (P.passive.id === 'thirst' && dealt > 0) this.heal(Math.min(dealt * (.012 + .004 * P.passive.lvl), P.maxHp * .025));
     if (legend.includes('dawnwave') && P.swingCount % 3 === 0) {
       this.pproj.push({ k: 'wave', x: P.x, y: P.y, vx: Math.cos(ang) * 620, vy: Math.sin(ang) * 620, ang, r: 34, dmg: P.st.damage * 1.4, pierce: 999, t: 0, life: .6, hit: new Set() });
     }
-    this.ev.push({ t: 'swing', hits });
+    this.ev.push({ t: 'swing', hits, wk: P.wk });
   };
 
   GP.skillsTick = function (dt) {
@@ -784,6 +917,83 @@
     }
   };
 
+  GP.relicsTick2 = function (dt) {
+    const P = this.player, R = P.relics, Wd = P.st.damage;
+    if (R.spark) {
+      P.sparkT -= dt;
+      if (P.sparkT <= 0) {
+        P.sparkT = Math.max(.8, 2 - .22 * R.spark);
+        let cur = this.nearest(P.x, P.y, 420);
+        if (cur) {
+          const pts = [[P.x, P.y]], hit = new Set();
+          for (let i = 0; i < 3 + R.spark && cur; i++) {
+            hit.add(cur); pts.push([cur.x, cur.y]);
+            const d = this.rollDmg(Wd * (.85 + .2 * R.spark));
+            this.hit(cur, d.dmg, { crit: d.crit, stun: .15, noBrand: false });
+            let nx = null, nd = 200 * 200;
+            this.near(cur.x, cur.y, 200, e => { if (!hit.has(e)) { const dd = U.dist2(cur.x, cur.y, e.x, e.y); if (dd < nd) { nd = dd; nx = e; } } });
+            cur = nx;
+          }
+          this.fx.push({ k: 'zap', pts, t: 0, life: .25 });
+          this.ev.push({ t: 'spark' });
+        }
+      }
+    }
+    if (R.halo) {
+      P.haloR = 95 + 12 * R.halo;
+      P.haloT -= dt;
+      if (P.haloT <= 0) { P.haloT = .5; this.near(P.x, P.y, P.haloR, e => this.hit(e, Wd * (.32 + .1 * R.halo), { text: false, noBrand: true })); }
+    } else P.haloR = 0;
+    const B = P.blade;
+    if (R.blade) {
+      B.on = true;
+      B.cd -= dt;
+      if (B.mode === 'idle') {
+        const hx = P.x - Math.cos(P.facing) * 34 + Math.cos(this.time * 2) * 10, hy = P.y - Math.sin(P.facing) * 34 + Math.sin(this.time * 2) * 10;
+        B.x += (hx - B.x) * Math.min(1, dt * 10); B.y += (hy - B.y) * Math.min(1, dt * 10);
+        if (B.cd <= 0) { const tg = this.nearest(P.x, P.y, 380); if (tg) { B.mode = 'go'; B.tg = tg; } }
+      } else if (B.mode === 'go') {
+        const tg = B.tg;
+        if (!tg || tg.dead) { B.mode = 'back'; }
+        else {
+          const a = U.angle(B.x, B.y, tg.x, tg.y), d = Math.sqrt(U.dist2(B.x, B.y, tg.x, tg.y));
+          B.ang = a;
+          const st = Math.min(d, 1600 * dt);
+          B.x += Math.cos(a) * st; B.y += Math.sin(a) * st;
+          if (d < 24) {
+            this.fx.push({ k: 'slash', x: tg.x, y: tg.y, ang: a, r: 60, t: 0, life: .25 });
+            this.near(tg.x, tg.y, 60, e => { const dd = this.rollDmg(Wd * (1 + .28 * R.blade)); this.hit(e, dd.dmg, { crit: dd.crit, kb: 50 }); });
+            B.mode = 'back'; B.cd = Math.max(.4, 1.05 - .11 * R.blade);
+          }
+        }
+      } else {
+        const a = U.angle(B.x, B.y, P.x, P.y), d = Math.sqrt(U.dist2(B.x, B.y, P.x, P.y));
+        B.ang = a;
+        B.x += Math.cos(a) * Math.min(d, 1300 * dt); B.y += Math.sin(a) * Math.min(d, 1300 * dt);
+        if (d < 50) B.mode = 'idle';
+      }
+    } else B.on = false;
+    if (R.rain) {
+      P.rainT -= dt;
+      if (P.rainT <= 0) {
+        P.rainT = Math.max(.7, 1.75 - .18 * R.rain);
+        const list = this.enemies.filter(e => !e.dead && U.dist2(P.x, P.y, e.x, e.y) < 460 * 460);
+        for (let i = 0; i < 1 + R.rain && list.length; i++) {
+          const e = list.splice(Math.floor(Math.random() * list.length), 1)[0];
+          this.tele.push({ k: 'cinder', x: e.x + U.rand(-15, 15), y: e.y + U.rand(-15, 15), r: 62, t: 0, life: .5, dmg: Wd * (1.3 + .15 * R.rain), friendly: true });
+        }
+      }
+    }
+    for (const tm of this.totems) {
+      tm.t += dt; tm.shotT -= dt;
+      if (tm.shotT <= 0) {
+        const tg = this.nearest(tm.x, tm.y, 480);
+        if (tg) { tm.shotT = .45; const a = U.angle(tm.x, tm.y - 30, tg.x, tg.y); this.pproj.push({ k: 'bolt', x: tm.x, y: tm.y - 30, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 8, dmg: tm.dmg, pierce: 1, t: 0, life: 1.4, tgt: tg, hit: new Set() }); }
+      }
+    }
+    this.totems = this.totems.filter(tm => tm.t < tm.life);
+  };
+
   GP.updateEnemies = function (dt) {
     const P = this.player;
     for (const e of this.enemies) {
@@ -811,7 +1021,30 @@
         if (e.def.ranged && !e.boss) {
           if (d < 230) dir = -.7; else if (d < 300) dir = 0;
           e.shotT -= dt;
-          if (e.shotT <= 0 && d < 520) { e.shotT = U.rand(2.2, 3.2); this.shoot(e.x, e.y, a, 230, e.dmg, '#8FD3FF'); }
+          if (e.shotT <= 0 && d < 520) {
+            if (e.def.volley) { e.shotT = U.rand(2.8, 3.6); for (let k = -1; k <= 1; k++) this.shoot(e.x, e.y, a + k * .2, 260, e.dmg, '#FFE08A'); }
+            else { e.shotT = U.rand(2.2, 3.2); this.shoot(e.x, e.y, a, 230, e.dmg, '#8FD3FF'); }
+          }
+        }
+        if (e.def.healer && !e.boss) {
+          if (d < 260) dir = -.6; else if (d < 340) dir = 0;
+          e.healT -= dt;
+          if (e.healT <= 0) {
+            e.healT = U.rand(3.2, 4.2);
+            let n = 0;
+            this.near(e.x, e.y, 200, o => { if (!o.boss && o !== e && o.hp < o.maxHp) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * .2); n++; } });
+            if (n) this.fx.push({ k: 'ring', x: e.x, y: e.y, r: 200, c: '#9CFFB0', t: 0, life: .5 });
+          }
+        }
+        if (e.def.charger && !e.boss) {
+          if (e.charge) {
+            e.charge.t -= dt;
+            if (e.charge.ph === 0) { sp = 0; if (e.charge.t <= 0) { e.charge.ph = 1; e.charge.t = .45; } }
+            else { e.x += Math.cos(e.charge.ang) * 620 * dt; e.y += Math.sin(e.charge.ang) * 620 * dt; sp = 0; if (e.charge.t <= 0) { e.charge = null; e.chargeT = U.rand(4.5, 6); } }
+          } else {
+            e.chargeT -= dt;
+            if (e.chargeT <= 0 && d < 420 && d > 120) { e.charge = { ph: 0, t: .65, ang: a }; this.tele.push({ k: 'line', x: e.x, y: e.y, ang: a, len: 300, w: e.r * 1.6, t: 0, life: .65 }); }
+          }
         }
         if (e.def.blink && !e.boss) {
           e.blinkT -= dt;
@@ -836,7 +1069,7 @@
         this.ev.push({ t: 'boom' });
         continue;
       }
-      if (d < e.r + P.r && e.hitCd <= 0) { e.hitCd = .7; this.hurt(e.dmg, e); }
+      if (d < e.r + P.r && e.hitCd <= 0) { e.hitCd = .7; this.hurt(e.dmg * (e.charge && e.charge.ph === 1 ? 1.5 : 1), e); }
       if (!e.boss) {
         const k = ((e.x / CELL) | 0) + ((e.y / CELL) | 0) * KEY;
         const c = this.grid.get(k);
@@ -872,8 +1105,13 @@
       this.near(b.x, b.y, b.r, e => {
         if (b.pierce <= 0 || b.hit.has(e)) return;
         b.hit.add(e); b.pierce--;
-        const d = this.rollDmg(b.dmg);
+        const d = this.rollDmg(b.dmg, b.crit);
         this.hit(e, d.dmg, { crit: d.crit, kb: b.k === 'spear' ? 90 : 30 });
+        if (b.k === 'fire') {
+          this.fx.push({ k: 'boom', x: b.x, y: b.y, r: b.blastR, t: 0, life: .3 });
+          this.near(b.x, b.y, b.blastR, o => { if (o !== e) { const d2 = this.rollDmg(b.dmg * .5); this.hit(o, d2.dmg, { crit: d2.crit, text: false }); } });
+          if (P.passive.id === 'thirst') this.heal(Math.min(d.dmg * (.012 + .004 * P.passive.lvl), P.maxHp * .025));
+        }
       });
       if (b.pierce <= 0) b.t = 99;
     }
@@ -890,6 +1128,18 @@
       } else if (z.k === 'fire') {
         z.tick -= dt;
         if (z.tick <= 0) { z.tick = .35; this.near(z.x, z.y, z.r, e => { e.burn = Math.max(e.burn, z.dps); e.burnT = Math.max(e.burnT, 1); }); }
+      } else if (z.k === 'bile') {
+        z.tick -= dt;
+        if (z.tick <= 0) { z.tick = .5; if (U.dist2(z.x, z.y, P.x, P.y) < (z.r + P.r * .4) * (z.r + P.r * .4)) this.hurt(z.dps * .5, null); }
+      } else if (z.k === 'vortex') {
+        this.near(z.x, z.y, z.r, e => {
+          if (e.boss) return;
+          const dx = z.x - e.x, dy = z.y - e.y, dd = Math.hypot(dx, dy) || 1;
+          const pull = Math.min(dd, 300 * dt * (.4 + dd / z.r) / (e.mass || 1));
+          e.x += dx / dd * pull; e.y += dy / dd * pull;
+        });
+        z.tick -= dt;
+        if (z.tick <= 0) { z.tick = .3; this.near(z.x, z.y, z.r, e => { const d = this.rollDmg(z.dps * .3); this.hit(e, d.dmg, { crit: d.crit, text: false, burn: z.dps * .2, burnT: 1.5 }); }); }
       }
     }
     this.zones = this.zones.filter(z => z.t < z.life);
@@ -902,6 +1152,10 @@
           if (U.dist2(t.x, t.y, P.x, P.y) < (t.r + P.r * .5) * (t.r + P.r * .5)) this.hurt(t.dmg, null);
           if (t.both) this.near(t.x, t.y, t.r, e => { if (!e.boss) this.hit(e, e.maxHp * .5, { text: false, noBrand: true }); });
           this.ev.push({ t: 'slam' });
+        } else if (t.k === 'pillar' || t.k === 'cinder') {
+          this.fx.push({ k: t.k === 'pillar' ? 'pillar' : 'boom', x: t.x, y: t.y, r: t.r, t: 0, life: t.k === 'pillar' ? .5 : .35 });
+          this.near(t.x, t.y, t.r, e => { const d = this.rollDmg(t.dmg); this.hit(e, d.dmg, { crit: d.crit, stun: t.k === 'pillar' ? .4 : 0, kb: 40, burn: t.k === 'cinder' ? t.dmg * .2 : 0, burnT: 2 }); });
+          if (t.k === 'pillar') { this.shake += 1.5; this.ev.push({ t: 'pillar' }); }
         } else if (t.k === 'meteor') {
           this.fx.push({ k: 'boom', x: t.x, y: t.y, r: t.r, t: 0, life: .55 });
           this.shake += 7;
@@ -956,14 +1210,15 @@
     if (!s) return;
     s.t += dt;
     const inside = U.dist2(P.x, P.y, s.x, s.y) < s.r * s.r;
-    if (inside && this.carried.length) s.prog += dt / 2.2; else s.prog = Math.max(0, s.prog - dt * .5);
+    const keep = P.st.raw.keeper || 0;
+    if (inside && this.carried.length) s.prog += dt / 2.2 * (1 + .25 * keep); else s.prog = Math.max(0, s.prog - dt * .5);
     if (s.prog >= 1) {
       this.secured.push(...this.carried);
       const n = this.carried.length;
       this.carried = [];
       this.shrines++;
       this.fx.push({ k: 'ring', x: s.x, y: s.y, r: 160, c: '#FFE08A', t: 0, life: .7 });
-      this.heal(P.maxHp * .25);
+      this.heal(P.maxHp * (.25 + .1 * keep));
       this.ev.push({ t: 'secured', n });
       this.shrine = null;
       this.after();
@@ -971,6 +1226,7 @@
   };
   GP.after = function () {
     if (this.endless) { this.shrineT = this.time + 240; } else this.shrineDone = true;
+    if (this.om.exile) this.shrineDone = true;
   };
 
   GP.updateFx = function (dt) {
@@ -985,7 +1241,9 @@
     return {
       won: this.over === 'won', stage: this.stage, endless: this.endless, nightmare: this.nightmare, time: Math.floor(this.time), kills: this.kills, elites: this.elites,
       embers: Math.round(this.embers), carried: this.carried, secured: this.secured, skills: this.skillsFound, level: this.player.level,
-      shrines: this.shrines, bosses: this.bosses, flawless: this.minHpRatio >= .5
+      shrines: this.shrines, bosses: this.bosses, flawless: this.minHpRatio >= .5,
+      slain: this.slain, bestCombo: this.bestCombo, rifts: this.rifts, chests: this.chests, casts: this.casts, pois: this.poisUsed,
+      omens: this.omens, omenEmb: this.omenB.emb, wk: this.player.wk
     };
   };
 
@@ -1023,7 +1281,7 @@
       const d2 = U.dist2(P.x, P.y, p.x, p.y) * (p.k === 'item' || p.k === 'skill' ? .25 : 1);
       if (d2 < td && d2 < 500 * 500) { td = d2; target = p; }
     }
-    if (!target) for (const o of G.pois) if (!o.done && (o.kind !== 'spring' || P.hp < P.maxHp * .7) && o.kind !== 'cairn' && U.dist2(P.x, P.y, o.x, o.y) < 900 * 900) { target = o; break; }
+    if (!target) for (const o of G.pois) if (!o.done && (o.kind !== 'spring' || P.hp < P.maxHp * .7) && o.kind !== 'cairn' && (o.kind !== 'altar' || P.hp > P.maxHp * .85) && (o.kind !== 'rift' || P.hp > P.maxHp * .5) && U.dist2(P.x, P.y, o.x, o.y) < 900 * 900) { target = o; break; }
     if (G.shrine && G.carried.length) target = G.shrine;
     if (G.boss && !target && P.hp > P.maxHp * .35) { const d = Math.sqrt(U.dist2(P.x, P.y, G.boss.x, G.boss.y)); const want = P.reach * .8 + G.boss.r; const a = U.angle(P.x, P.y, G.boss.x, G.boss.y); const pull = d > want ? 1.6 : -.6; fx += Math.cos(a) * pull * 3; fy += Math.sin(a) * pull * 3; }
     if (target) { const a = U.angle(P.x, P.y, target.x, target.y); fx += Math.cos(a) * .9; fy += Math.sin(a) * .9; }

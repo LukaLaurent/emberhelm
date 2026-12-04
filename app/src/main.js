@@ -81,7 +81,8 @@
   App.startRun = function (stage, nightmare) {
     EH.Audio.init();
     const p = App.profile;
-    const G = App.game = new EH.Game(p, stage, { nightmare });
+    const omens = !nightmare && M.omenOpen(p, stage) ? (p.omens || []).slice() : [];
+    const G = App.game = new EH.Game(p, stage, { nightmare, omens });
     App.paused = false;
     EH.UI.close();
     document.body.classList.add('playing');
@@ -138,7 +139,10 @@
     const S = EH.Audio;
     for (const e of G.ev) {
       switch (e.t) {
-        case 'swing': S.play('swing'); if (e.hits) S.play('hit'); break;
+        case 'swing': S.play('swing', { wk: e.wk }); if (e.hits) S.play('hit'); break;
+        case 'combo': S.play('combo'); EH.Hud.toast(t('toastCombo', { n: e.n, e: U.num(e.emb) }), 'flame', '#FF8A2B', e.n >= 200); break;
+        case 'spark': S.play('spark'); break;
+        case 'pillar': S.play('boom'); break;
         case 'kill': S.play('kill'); break;
         case 'xp': S.play('xp'); break;
         case 'level': S.play('level'); break;
@@ -147,7 +151,7 @@
           const it = e.item, r = D.RARITY[it.rarity];
           S.play('item');
           const better = M.isUpgrade(App.profile, it);
-          EH.Hud.toast(M.itemName(it) + (better ? '  ' + t('upgradeTag') : ''), better ? 'up' : it.slot, r.color, it.rarity >= 3);
+          EH.Hud.toast(M.itemName(it) + (better ? '  ' + t('upgradeTag') : ''), better ? 'up' : M.itemIcon(it), r.color, it.rarity >= 3);
           EH.Mentor.once('item', ['m_item']);
           break;
         }
@@ -159,11 +163,13 @@
         case 'shrine': S.play('shrine'); EH.Hud.toast(t('toastShrine'), 'flame', '#FFE08A'); EH.Mentor.once('shrine', ['m_shrine']); break;
         case 'berserk': S.play('boss'); EH.Hud.toast(t('toastBerserk'), 'skull', '#FF5A7A', true); break;
         case 'dark': S.play('wave_ev'); EH.Hud.toast(t('toastDark'), 'moon', '#8F97C9'); break;
-        case 'poi': if (!App.profile.flags.m_poi) EH.Mentor.once('poi', ['m_poi']); break;
+        case 'poi': if (!App.profile.flags.m_poi) EH.Mentor.once('poi', ['m_poi']); else if (e.kind === 'rift') EH.Hud.toast(t('toastRiftNear'), 'rift', '#FF7A3A'); else if (e.kind === 'altar') EH.Hud.toast(t('toastAltarNear'), 'altar', '#FF4D6D'); break;
         case 'poiOpen':
           if (e.kind === 'chest') { S.play('secured'); EH.Hud.toast(t('toastChest', { n: U.num(e.n) }), 'coffer', '#FFC65A'); }
           else if (e.kind === 'well') { S.play('level'); EH.Hud.toast(t('toastWell'), 'sparkle', '#7FE0FF'); }
           else if (e.kind === 'cairn') { S.play('elite'); EH.Hud.toast(t('toastCairn'), 'brand', '#B072F2'); }
+          else if (e.kind === 'rift') { S.play('rift'); EH.Hud.toast(t('toastRift', { n: U.num(e.n) }), 'rift', '#FF7A3A', true); }
+          else if (e.kind === 'altar') { S.play('altar'); EH.Hud.toast(t('toastAltar'), 'altar', '#FF4D6D'); }
           break;
         case 'rage': S.play('boss'); EH.Hud.toast(t('toastRage'), 'skull', '#FF5A7A', true); break;
         case 'dawn': S.play('dawn'); S.stopMusic(); break;
@@ -173,7 +179,7 @@
         case 'hurt': S.play('hurt'); break;
         case 'block': S.play('block'); break;
         case 'dash': S.play('dash'); break;
-        case 'cast': S.play({ slam: 'slam', wave: 'wave', meteor: 'spin', spin: 'spin', spear: 'spear', shroud: 'shroud', cry: 'cry', chains: 'chains' }[e.id] || 'wave'); break;
+        case 'cast': S.play({ slam: 'slam', wave: 'wave', meteor: 'spin', spin: 'spin', spear: 'spear', shroud: 'shroud', cry: 'cry', chains: 'chains', step: 'dash', totem: 'shroud', vortex: 'spin', pillars: 'cry' }[e.id] || 'wave'); break;
         case 'meteor': S.play('meteor'); break;
         case 'nova': S.play('nova'); break;
         case 'bolt': S.play('bolt'); break;
@@ -275,7 +281,8 @@
       m.classList.remove('hidden');
       document.getElementById('spGo').onclick = () => { m.classList.add('hidden'); App.startRun(1); };
       document.getElementById('spMenu').onclick = () => { m.classList.add('hidden'); };
-    }
+    } else if (!App.bot) EH.UI.whatsNew();
+    EH.UI.checkUpdate();
     requestAnimationFrame(t0 => { App.lastT = t0; frame(t0); });
     window.addEventListener('error', e => EH.Log.error('js ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
   };

@@ -12,9 +12,9 @@
 <div class="h-tl"><div class="h-lv" id="hLv">1</div><div><div class="h-bars"><div class="h-hp"><u id="hGhost"></u><i id="hHp"></i><span id="hHpT"></span></div><div class="h-xp"><i id="hXp"></i></div></div><div class="h-relics" id="hRelics"></div></div><div class="h-pass" title="${U.esc(EH.tx(D.SKILLS[P.passive.id]))}">${EH.icon(D.SKILLS[P.passive.id].icon)}</div></div>
 <div class="h-tc"><div class="h-timer" id="hTimer"></div><div class="h-dawn"><i id="hDawn"></i>${EH.icon('moon', 'moon')}${EH.icon('sun', 'sun')}</div><div class="h-sub" id="hSub"></div><div class="h-boss hidden" id="hBoss"><div class="name" id="hBossN"></div><div class="bb"><i id="hBossB"></i></div></div></div>
 <div class="h-tr"><div class="h-row"><div class="h-bag" id="hBag">${EH.icon('bag')}<div><span id="hBagN"></span><small id="hBagS"></small></div></div><button class="h-pause" id="hPause" aria-label="${t('paused')}">${EH.icon('pause')}</button></div><div class="h-coin">${EH.icon('ember')}<span id="hEmb">0</span></div></div>
-<div class="h-skills">${P.skills.map(sk).join('')}<button class="sk dash" data-sk="dash">${EH.icon('dash')}<div class="cd"></div><span class="key" data-key="dash"></span></button></div>
-<div id="hArrows"></div><div class="h-intro"><div class="k">${G.endless ? '' : (G.nightmare ? t('nightmare') + ', ' : '') + t('stage', { n: G.stage })}</div><div class="n">${U.esc(EH.tx(G.def))}</div><div class="s">${G.endless ? t('endlessDesc') : t('untilDawn') + ' ' + U.time(G.dur)}</div></div>`;
-    ['hLv', 'hGhost', 'hHp', 'hHpT', 'hXp', 'hRelics', 'hTimer', 'hDawn', 'hSub', 'hBoss', 'hBossN', 'hBossB', 'hBag', 'hBagN', 'hBagS', 'hEmb', 'hArrows'].forEach(id => refs[id] = document.getElementById(id));
+<div class="h-skills">${P.skills.map(sk).join('')}<button class="sk dash" data-sk="dash">${EH.icon('dash')}<div class="cd"></div><b class="chg" id="hDashN"></b><span class="key" data-key="dash"></span></button></div><div class="h-combo hidden" id="hCombo"><b></b><span>${t('streak')}</span></div>
+<div id="hArrows"></div><div class="h-intro"><div class="k">${G.endless ? '' : (G.nightmare ? t('nightmare') + ', ' : '') + t('stage', { n: G.stage })}</div><div class="n">${U.esc(EH.tx(G.def))}</div><div class="s">${G.endless ? t('endlessDesc') : t('untilDawn') + ' ' + U.time(G.dur)}</div>${G.omens.length ? `<div class="oms">${G.omens.map(k => `<span class="omc">${EH.icon(D.OMENS[k].icon)}${U.esc(EH.tx(D.OMENS[k]))}</span>`).join('')}</div>` : ''}</div>`;
+    ['hLv', 'hGhost', 'hHp', 'hHpT', 'hXp', 'hRelics', 'hTimer', 'hDawn', 'hSub', 'hBoss', 'hBossN', 'hBossB', 'hBag', 'hBagN', 'hBagS', 'hEmb', 'hArrows', 'hDashN', 'hCombo'].forEach(id => refs[id] = document.getElementById(id));
     refs.sk = [...el.querySelectorAll('.sk')];
     el.querySelectorAll('.sk').forEach(b => {
       b.addEventListener('pointerdown', ev => {
@@ -78,8 +78,11 @@
         last['skr' + i] = v > 0;
       });
     });
-    const dp = P.dashCd > 0 ? P.dashCd / (3.2 * (1 - P.st.cdr / 200)) : 0;
+    const dp = P.dashN > 0 ? 0 : P.dashCd > 0 ? P.dashCd / G.dashFull() : 0;
     set('dash', Math.round(dp * 100), v => refs.sk[refs.sk.length - 1].querySelector('.cd').style.setProperty('--p', v + '%'));
+    set('dashN', P.dashMax > 1 ? P.dashN : '', v => refs.hDashN.textContent = v);
+    const cb = G.combo >= 10 ? G.combo : 0;
+    set('combo', cb, v => { refs.hCombo.classList.toggle('hidden', !v); if (v) { refs.hCombo.querySelector('b').textContent = v; refs.hCombo.classList.toggle('hot', v >= 50); } });
     const arrows = EH.Render.offscreenArrows(G);
     const key = arrows.map(a => a.c + a.icon + Math.round(a.a * 20)).join();
     set('arr', key, () => {
@@ -116,15 +119,24 @@
       if (r.kind === 'heal') cls = 'heal';
       const icon = r.kind === 'skill' ? D.SKILLS[P.skills[r.slot].id].icon : r.icon;
       const pips = r.max < 20 ? `<div class="pips">${Array.from({ length: r.max }, (_, k) => `<i class="${k < have + 1 ? 'on' : ''}"></i>`).join('')}</div>` : '';
-      return `<button class="rite ${cls}" data-rite="${id}"><span class="num">${i + 1}</span>${!have && r.kind === 'relic' ? `<span class="nk">${t('new')}</span>` : ''}<div class="ri">${EH.icon(icon)}</div><div class="kind">${kind}</div><h3>${U.esc(name)}</h3><p>${U.esc(desc)}</p>${pips}</button>`;
+      const ban = game.banishes > 0 && r.kind !== 'heal' ? `<span class="ban" data-ban="${id}" title="${t('banish')}">${EH.icon('close')}</span>` : '';
+      return `<button class="rite ${cls}" data-rite="${id}">${ban}<span class="num">${i + 1}</span>${!have && r.kind === 'relic' ? `<span class="nk">${t('new')}</span>` : ''}<div class="ri">${EH.icon(icon)}</div><div class="kind">${kind}</div><h3>${U.esc(name)}</h3><p>${U.esc(desc)}</p>${pips}</button>`;
     }).join('');
-    const rr = 3 - (game.rerolls || 0);
-    m.innerHTML = `<div class="mbox wide"><h2>${t('chooseRite')}</h2><div class="sub">${t('levelN', { n: P.level - game.pending + 1 })}</div><div class="rites">${cards}</div>${rr > 0 && EH.Ads.available ? `<div class="mrow" style="justify-content:center"><button class="btn btn-ghost btn-sm" data-reroll style="flex:0 1 auto">${EH.icon('spin')}${t('rerollRites', { n: rr })}</button></div>` : ''}</div>`;
+    const rr = 3 - game.adRerolls, free = game.freeRerolls;
+    const tools = [];
+    if (free > 0) tools.push(`<button class="btn btn-ember btn-sm" data-reroll="free" style="flex:0 1 auto">${EH.icon('spin')}${t('rerollFree', { n: free })}</button>`);
+    else if (rr > 0 && EH.Ads.available) tools.push(`<button class="btn btn-ghost btn-sm" data-reroll="ad" style="flex:0 1 auto">${EH.icon('spin')}${t('rerollRites', { n: rr })}</button>`);
+    if (game.banishes > 0) tools.push(`<span class="muted bantip">${EH.icon('close')}${t('banishLeft', { n: game.banishes })}</span>`);
+    m.innerHTML = `<div class="mbox wide"><h2>${t('chooseRite')}</h2><div class="sub">${t('levelN', { n: P.level - game.pending + 1 })}</div><div class="rites">${cards}</div>${tools.length ? `<div class="mrow" style="justify-content:center;align-items:center">${tools.join('')}</div>` : ''}</div>`;
     m.classList.remove('hidden');
     const pick = id => { EH.Audio.play('click'); m.classList.add('hidden'); m.innerHTML = ''; game.pickRite(id); H.choiceOpen = false; };
-    m.querySelectorAll('[data-rite]').forEach(b => b.onclick = () => pick(b.dataset.rite));
+    m.querySelectorAll('[data-rite]').forEach(b => b.onclick = ev => { if (ev.target.closest('[data-ban]')) return; pick(b.dataset.rite); });
+    m.querySelectorAll('[data-ban]').forEach(b => b.onclick = ev => { ev.stopPropagation(); if (game.banishRite(b.dataset.ban)) { EH.Audio.play('error'); H.showChoice(game); } });
     const rb = m.querySelector('[data-reroll]');
-    if (rb) rb.onclick = () => EH.Ads.rewarded(ok => { if (ok && game.rerollChoice()) { EH.Audio.play('click'); H.showChoice(game); } });
+    if (rb) rb.onclick = () => {
+      if (rb.dataset.reroll === 'free') { if (game.rerollChoice(false)) { EH.Audio.play('click'); H.showChoice(game); } }
+      else EH.Ads.rewarded(ok => { if (ok && game.rerollChoice(true)) { EH.Audio.play('click'); H.showChoice(game); } });
+    };
     H.choiceOpen = true;
     H.choiceKeys = e => { const n = parseInt(e.key, 10); if (n >= 1 && n <= game.choice.length) pick(game.choice[n - 1]); };
     const btns = [...m.querySelectorAll('[data-rite]')];
@@ -189,7 +201,7 @@ ${game.carried.length + game.secured.length ? `<p class="muted" style="font-size
 
   H.cell = function (it, extra) {
     const r = D.RARITY[it.rarity];
-    return `<div class="cell ${extra || ''}" style="border-color:${r.color};color:${r.color}" title="${U.esc(M.itemName(it))}">${EH.icon(it.slot)}<span class="lv">${Math.floor(M.itemLevel(it))}</span></div>`;
+    return `<div class="cell ${extra || ''}" style="border-color:${r.color};color:${r.color}" title="${U.esc(M.itemName(it))}">${EH.icon(M.itemIcon(it))}<span class="lv">${Math.floor(M.itemLevel(it))}</span></div>`;
   };
 
   H.showEnd = function (r, res, onDone, onRetry, retryLabel) {
@@ -203,12 +215,14 @@ ${game.carried.length + game.secured.length ? `<p class="muted" style="font-size
     const canSave = EH.Ads.available && !res.recovered;
     const lootLost = res.lost.map((it, i) => `<div class="lostw">${H.cell(it, 'lost')}${canSave ? `<button class="btn btn-sm btn-ember" data-save="${i}">${EH.icon('phoenix')}${t('saveItem')}</button>` : ''}</div>`).join('');
     const skills = res.skills.length ? res.skills.map(id => `<span class="chip on">${EH.icon(D.SKILLS[id].icon)}${U.esc(EH.tx(D.SKILLS[id]))}</span>`).join('') : '';
-    const camp = res.campaign ? `<div class="reward"><div class="ibig" style="border-color:${D.RARITY[res.campaign.rarity].color};color:${D.RARITY[res.campaign.rarity].color}">${EH.icon(res.campaign.slot)}</div><div><div class="muted" style="font-size:13px">${t('campaignPiece')}</div><div class="iname">${U.esc(M.itemName(res.campaign))}</div>${res.unlocked ? `<div class="muted" style="font-size:13px;margin-top:4px">${res.unlocked === 'endless' ? t('endlessUnlocked') : t('newStage', { name: EH.tx(D.STAGES[res.unlocked - 1]) })}</div>` : ''}</div></div>` : '';
+    const camp = res.campaign ? `<div class="reward"><div class="ibig" style="border-color:${D.RARITY[res.campaign.rarity].color};color:${D.RARITY[res.campaign.rarity].color}">${EH.icon(M.itemIcon(res.campaign))}</div><div><div class="muted" style="font-size:13px">${t('campaignPiece')}</div><div class="iname">${U.esc(M.itemName(res.campaign))}</div>${res.unlocked ? `<div class="muted" style="font-size:13px;margin-top:4px">${res.unlocked === 'endless' ? t('endlessUnlocked') : t('newStage', { name: EH.tx(D.STAGES[res.unlocked - 1]) })}</div>` : ''}</div></div>` : '';
     m.innerHTML = `<div class="mbox wide"><h2 style="color:${r.won ? 'var(--hot)' : 'var(--text)'}">${title}</h2><div class="sub">${U.esc(EH.tx(r.endless ? D.ENDLESS : D.STAGES[r.stage - 1]))}</div>
 ${camp}
-${res.daily ? `<div class="chips" style="justify-content:center"><span class="chip on">${EH.icon('sun')}${t('dailyGot')}</span></div>` : ''}<div class="endstats"><div><b>${U.time(r.time)}</b><span>${t('time')}</span></div><div><b>${U.num(r.kills)}</b><span>${t('kills')}</span></div><div><b>${r.level}</b><span>${t('level')}</span></div><div><b class="c-ember" id="endEmb">${U.num(res.embers)}</b><span>${t('embersGained')}</span></div></div>
+${res.daily ? `<div class="chips" style="justify-content:center"><span class="chip on">${EH.icon('sun')}${t('dailyGot')}</span></div>` : ''}<div class="endstats"><div><b>${U.time(r.time)}</b><span>${t('time')}</span></div><div><b>${U.num(r.kills)}</b><span>${t('kills')}</span></div><div><b>${r.level}</b><span>${t('level')}</span></div><div><b>${U.num(r.bestCombo || 0)}</b><span>${t('streakBest')}</span></div><div><b class="c-ember" id="endEmb">${U.num(res.embers)}</b><span>${t('embersGained')}</span></div></div>
 <div class="lhead">${t('kept')}</div><div class="loot">${lootKept}</div>${res.autoIron ? `<div class="muted" style="font-size:13px">${EH.icon('iron')} ${t('ironGained', { n: res.autoIron })}</div>` : ''}
 ${res.lost.length ? `<div class="lhead">${t('lost')}</div><div class="loot">${lootLost}</div>` : ''}
+${res.bounties && res.bounties.length ? `<div class="lhead">${t('bountiesDone')}</div><div class="chips" style="margin-top:8px">${res.bounties.map(b => `<span class="chip on">${EH.icon('scroll')}${U.esc(EH.UI.bountyText(b))}</span>`).join('')}</div>` : ''}
+${r.omens && r.omens.length ? `<div class="chips" style="justify-content:center;margin-top:10px">${r.omens.map(k => `<span class="chip">${EH.icon(D.OMENS[k].icon)}${U.esc(EH.tx(D.OMENS[k]))}</span>`).join('')}<span class="chip on">+${r.omenEmb}% ${t('embersGained').toLowerCase()}</span></div>` : ''}
 ${skills ? `<div class="lhead">${t('skillsFound')}</div><div class="chips" style="margin-top:8px">${skills}</div>` : ''}
 <div class="mrow">${res.embers > 0 && EH.Ads.available ? `<button class="btn btn-ember" id="endDbl">${EH.icon('ember')}${t('double')}</button>` : ''}${ups ? `<button class="btn btn-ember" id="endEquip">${EH.icon('sparkle')}${t('equipUps', { n: ups })}</button>` : ''}${onRetry ? `<button class="btn btn-ghost" id="endRetry">${EH.icon('play')}${retryLabel || t('playAgain')}</button>` : ''}<button class="btn btn-primary" id="endOk">${t('continue')}</button></div></div>`;
     m.classList.remove('hidden');

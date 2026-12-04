@@ -9,11 +9,11 @@
       slots: ['helm', 'sword'], equip: {}, items: [],
       skills: { slam: { copies: 1 }, wave: { copies: 1 }, steps: { copies: 1 } },
       loadout: { a: ['slam', 'wave'], p: 'steps' },
-      upgrades: {}, stats: { kills: 0, elites: 0, bosses: 0, runs: 0, wins: 0, deaths: 0, shrines: 0, forged: 0, bestLevel: 0, bestEndless: 0, legendaries: 0, time: 0, flawless: 0 },
+      upgrades: {}, stats: { kills: 0, elites: 0, bosses: 0, runs: 0, wins: 0, deaths: 0, shrines: 0, forged: 0, bestLevel: 0, bestEndless: 0, legendaries: 0, time: 0, flawless: 0, mythics: 0, bestCombo: 0, rifts: 0, bounties: 0, maxOmens: 0, chests: 0, slain: {}, wielded: {} },
       feats: {}, flags: {}, stageBest: {}, seenItems: 0
     };
     const helm = M.makeItem('helm', 0, 1, { name: { en: 'Cracked Helm', fr: 'Heaume fêlé' }, q: [.6] });
-    const sword = M.makeItem('sword', 0, 1, { name: { en: 'Broken Sword', fr: 'Épée brisée' }, q: [.6] });
+    const sword = M.makeItem('sword', 0, 1, { name: { en: 'Broken Sword', fr: 'Épée brisée' }, q: [.6], wk: 'sword' });
     helm.isNew = sword.isNew = false;
     p.items.push(helm, sword);
     p.equip.helm = helm.id; p.equip.sword = sword.id;
@@ -24,8 +24,10 @@
     const f = M.fresh();
     if (!p || typeof p !== 'object' || !Array.isArray(p.items)) return f;
     for (const k in f) if (p[k] === undefined) p[k] = f[k];
-    for (const k in f.stats) if (p.stats[k] === undefined) p.stats[k] = 0;
+    for (const k in f.stats) if (p.stats[k] === undefined) p.stats[k] = typeof f.stats[k] === 'object' ? {} : 0;
     p.items = p.items.filter(it => it && D.SLOT[it.slot]);
+    for (const it of p.items) if (it.slot === 'sword' && !D.WEAPONS[it.wk]) it.wk = 'sword';
+    if (!Array.isArray(p.omens)) p.omens = [];
     for (const s in p.equip) if (!p.items.find(it => it.id === p.equip[s])) delete p.equip[s];
     if (!p.loadout || !Array.isArray(p.loadout.a)) p.loadout = f.loadout;
     return p;
@@ -55,9 +57,11 @@
   M.makeItem = function (slot, rarity, level, opt) {
     opt = opt || {};
     const it = { id: U.uid(), slot, rarity, level: Math.max(1, Math.round(level)), up: 0, rolls: M.rollStats(slot, rarity, opt.q), isNew: true };
+    if (slot === 'sword') it.wk = opt.wk || (opt.name ? 'sword' : null) || U.weighted(D.WEAPON_KINDS, k => D.WEAPONS[k].w);
     if (opt.name) it.name = opt.name;
-    else it.n = [U.randi(0, D.SLOT[slot].nouns.length - 1), U.randi(0, D.SUFFIX.length - 1)];
-    if (rarity === 4) it.legend = opt.legend || U.pick(D.LEGENDARY_BY_SLOT[slot]);
+    else it.n = [U.randi(0, 3), U.randi(0, D.SUFFIX.length - 1)];
+    if (rarity >= 4) it.legend = opt.legend || U.pick(D.LEGENDARY_BY_SLOT[slot]);
+    if (rarity >= 5) it.legend2 = U.pick(D.LEGENDARY_BY_SLOT[slot].filter(k => k !== it.legend));
     if (opt.campaign) it.campaign = true;
     return it;
   };
@@ -65,15 +69,19 @@
   M.itemName = function (it) {
     if (it.name) return EH.tx(it.name);
     const fr = EH.I18N.lang === 'fr';
-    const noun = D.SLOT[it.slot].nouns[it.n[0]], suf = D.SUFFIX[it.n[1]];
+    const nouns = it.slot === 'sword' ? D.WEAPONS[it.wk || 'sword'].nouns : D.SLOT[it.slot].nouns;
+    const noun = nouns[it.n[0] % nouns.length], suf = D.SUFFIX[it.n[1]];
     return fr ? noun[1] + ' ' + suf[1] : noun[0] + ' ' + suf[0];
   };
 
+  M.itemIcon = it => it.slot === 'sword' ? D.WEAPONS[it.wk || 'sword'].icon : it.slot;
+  M.slotLabel = it => it.slot === 'sword' ? EH.tx(D.WEAPONS[it.wk || 'sword']) : EH.tx(D.SLOT[it.slot]);
+  M.legends = it => [it.legend, it.legend2].filter(Boolean);
   M.power = function (it) {
     const r = D.RARITY[it.rarity];
     let q = 0;
     for (const x of it.rolls) q += x.q;
-    return Math.round((M.itemLevel(it) * 6 + 10) * r.mult + q * 8 * r.mult + (it.legend ? 60 : 0));
+    return Math.round((M.itemLevel(it) * 6 + 10) * r.mult + q * 8 * r.mult + M.legends(it).length * 60);
   };
 
   M.fmtStat = function (stat, v) {
@@ -85,9 +93,9 @@
   };
   M.statName = stat => EH.tx(D.STATS[stat]);
 
-  M.rollRarity = function (luck, depth, min) {
+  M.rollRarity = function (luck, depth, min, mythic) {
     const bonus = Math.max(0, luck) / 100 * .7 + depth;
-    let pick = U.weighted([0, 1, 2, 3, 4], i => D.RARITY[i].weight * Math.pow(1 + bonus, i * 1.15));
+    let pick = U.weighted(mythic ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4], i => D.RARITY[i].weight * Math.pow(1 + bonus, Math.min(i, 4) * 1.15) * (i === 5 ? mythic : 1));
     return Math.max(pick, min || 0);
   };
 
@@ -148,7 +156,7 @@
   };
 
   M.computeStats = function (p, runBonus) {
-    const s = Object.assign({}, D.BASE, { hpPct: 0, armorPct: 0, revive: 0 });
+    const s = Object.assign({}, D.BASE, { hpPct: 0, armorPct: 0, revive: 0, scav: 0, lossWard: 0, keeper: 0, rerolls: 0, banish: 0, headStart: 0, dashes: 0, relicSlots: 0 });
     for (const u of D.UPGRADES) { const lv = M.upgradeLevel(p, u.id); if (lv) s[u.stat] = (s[u.stat] || 0) + u.per * lv; }
     const eq = M.equipped(p);
     const legends = [];
@@ -157,8 +165,10 @@
       const main = D.SLOT[slot].main;
       s[main] += M.mainValue(it);
       for (const r of it.rolls) s[r.stat] += M.rollValue(it, r);
-      if (it.legend) legends.push(it.legend);
+      for (const l of M.legends(it)) legends.push(l);
     }
+    const wk = eq.sword ? (eq.sword.wk || 'sword') : 'sword', W = D.WEAPONS[wk];
+    if (W.crit) s.crit += W.crit;
     if (runBonus) for (const k in runBonus) s[k] = (s[k] || 0) + runBonus[k];
     if (p.loadout.p === 'will') s.armorPct += 10 + 6 * M.skillLevel(p, 'will');
     const out = {
@@ -168,11 +178,12 @@
       atkSpd: s.atkSpd, crit: Math.min(D.CAPS.crit, s.crit), critDmg: s.critDmg,
       move: Math.min(D.CAPS.move, s.move), regen: s.regen, cdr: Math.min(D.CAPS.cdr, s.cdr), skill: s.skill,
       luck: s.luck, pickup: s.pickup, xp: s.xp, embers: s.embers, area: s.area, block: Math.min(D.CAPS.block, s.block),
-      revive: s.revive, legends, raw: s
+      revive: s.revive, legends, raw: s, wk, W
     };
     out.reduction = out.armor / (out.armor + 120);
-    out.interval = .85 / (1 + out.atkSpd / 100);
-    out.dps = out.damage * (1 + out.crit / 100 * out.critDmg / 100) / out.interval;
+    out.hitDmg = out.damage * W.dmg;
+    out.interval = W.int / (1 + out.atkSpd / 100);
+    out.dps = out.hitDmg * (1 + out.crit / 100 * out.critDmg / 100) / out.interval * W.aoe;
     return out;
   };
   M.rating = function (p) {
@@ -203,10 +214,10 @@
     p.stats.forged++;
     return true;
   };
-  M.ironValue = it => Math.round(D.RARITY[it.rarity].iron * (1 + it.level * .1) * (1 + (it.up || 0) * .3));
+  M.ironValue = (it, p) => Math.round(D.RARITY[it.rarity].iron * (1 + it.level * .1) * (1 + (it.up || 0) * .3) * (1 + (p ? M.upgradeLevel(p, 'scav') * .1 : 0)));
   M.breakDown = function (p, it) {
     if (M.isEquipped(p, it) || it.locked) return 0;
-    const v = M.ironValue(it);
+    const v = M.ironValue(it, p);
     p.iron += v;
     p.items = p.items.filter(x => x !== it);
     return v;
@@ -229,7 +240,7 @@
 
   M.applyRun = function (p, r) {
     const res = { kept: [], lost: [], embers: 0, campaign: null, skills: r.skills.slice(), firstClear: false, unlocked: null };
-    const lossChance = r.won ? 0 : (r.endless ? .2 : .2);
+    const lossChance = r.won ? 0 : Math.max(.05, .2 - M.upgradeLevel(p, 'ward') * .03);
     for (const it of r.secured) { p.items.push(it); res.kept.push(it); }
     for (const it of r.carried) {
       if (Math.random() < lossChance) res.lost.push(it);
@@ -239,6 +250,7 @@
     let embers = r.embers;
     if (r.won) embers += M.stageReward(r.stage, true) * (r.nightmare ? 4 : 1);
     if (r.nightmare) embers *= 1.5;
+    if (r.omenEmb) embers *= 1 + r.omenEmb / 100;
     const today = new Date().toISOString().slice(0, 10);
     if (p.daily !== today) { p.daily = today; embers *= 1.5; res.daily = true; }
     embers = Math.round(embers * (r.double ? 2 : 1));
@@ -252,7 +264,13 @@
     if (r.won) st.wins++; else st.deaths++;
     if (r.won && r.flawless) st.flawless++;
     if (r.won && r.nightmare) st.nightmares = (st.nightmares || 0) + 1;
-    for (const it of res.kept) if (it.rarity === 4) st.legendaries++;
+    for (const it of res.kept) { if (it.rarity === 4) st.legendaries++; if (it.rarity === 5) st.mythics++; }
+    for (const k in r.slain || {}) st.slain[k] = (st.slain[k] || 0) + r.slain[k];
+    st.bestCombo = Math.max(st.bestCombo, r.bestCombo || 0);
+    st.rifts += r.rifts || 0; st.chests += r.chests || 0;
+    if (r.wk) st.wielded[r.wk] = 1;
+    if (r.won && r.omens) st.maxOmens = Math.max(st.maxOmens, r.omens.length);
+    res.bounties = M.bountyRun(p, r);
     if (r.endless) st.bestEndless = Math.max(st.bestEndless, r.time);
     if (!r.endless) {
       const b = p.stageBest[r.stage] || { clears: 0, best: 0 };
@@ -285,7 +303,8 @@
 
   M.featProgress = function (p, f) {
     const st = p.stats;
-    const v = { kills: st.kills, elites: st.elites, level: st.bestLevel, legendary: st.legendaries, shrines: st.shrines, bosses: st.bosses, endless: st.bestEndless, forged: st.forged, flawless: st.flawless, nightmare: st.nightmares || 0 }[f.kind] || 0;
+    const v = { kills: st.kills, elites: st.elites, level: st.bestLevel, legendary: st.legendaries, shrines: st.shrines, bosses: st.bosses, endless: st.bestEndless, forged: st.forged, flawless: st.flawless, nightmare: st.nightmares || 0,
+      weapons: Object.keys(st.wielded).length, mythic: st.mythics, combo: st.bestCombo, rifts: st.rifts, bounties: st.bounties, omens: st.maxOmens, codex: Object.keys(D.LORE).filter(k => D.ENEMIES[k] && st.slain[k]).length }[f.kind] || 0;
     return Math.min(v, f.goal);
   };
   M.claimable = p => D.FEATS.filter(f => !p.feats[f.id] && M.featProgress(p, f) >= f.goal);
@@ -330,7 +349,74 @@
   M.dailyReady = p => p.daily !== new Date().toISOString().slice(0, 10);
   M.REC = [50, 150, 320, 650, 1000, 1700, 2800, 4200, 6000];
   M.REC_NM = [6000, 8000, 11000, 15000, 20000, 27000, 36000, 48000];
+  M.upgradeOpen = (p, u) => p.cleared >= (u.req || 0);
   M.upgradeAvailable = function (p) {
-    return D.UPGRADES.some(u => M.upgradeLevel(p, u.id) < u.max && p.embers >= M.upgradeCost(p, u));
+    return D.UPGRADES.some(u => M.upgradeOpen(p, u) && M.upgradeLevel(p, u.id) < u.max && p.embers >= M.upgradeCost(p, u));
+  };
+
+  M.today = () => new Date().toISOString().slice(0, 10);
+  M.bounties = function (p) {
+    const day = M.today();
+    if (p.bounty && p.bounty.day === day) return p.bounty;
+    const rnd = U.rng(Number(day.replace(/-/g, '')) * 7 + 13);
+    const kinds = Object.keys(D.BOUNTIES).filter(k => k !== 'wins' || p.cleared >= 1);
+    const list = [];
+    const tier = Math.min(2, Math.floor(p.cleared / 3));
+    while (list.length < 3) {
+      const k = kinds[Math.floor(rnd() * kinds.length)];
+      if (list.some(b => b.k === k)) continue;
+      const lv = Math.min(2, Math.max(0, tier + (list.length === 2 ? 1 : 0) - (list.length === 0 ? 1 : 0)));
+      const b = { k, goal: D.BOUNTIES[k].goal[lv], prog: 0, lv };
+      if (k === 'slay') { const foes = Object.keys(D.ENEMIES).filter(e => M.foeSeen(p, e)); b.foe = foes[Math.floor(rnd() * foes.length)] || 'hollow'; }
+      list.push(b);
+    }
+    p.bounty = { day, list, chest: false };
+    return p.bounty;
+  };
+  M.foeSeen = (p, e) => {
+    const top = Math.min(8, p.cleared + 1);
+    return D.STAGES.slice(0, top).some(s => s.pool.includes(e) || s.late.includes(e));
+  };
+  M.bountyReward = (p, b) => ({ embers: Math.round(120 * Math.pow(1.45, Math.min(p.cleared, 10)) * (1 + b.lv * .5)), iron: Math.round(8 * (1 + p.cleared) * (1 + b.lv * .5)) });
+  M.bountyRun = function (p, r) {
+    const B = M.bounties(p);
+    const done = [];
+    for (const b of B.list) {
+      if (b.prog >= b.goal) continue;
+      const add = { kills: r.kills, elites: r.elites, chests: r.chests || 0, wins: r.won ? 1 : 0, casts: r.casts || 0, shrines: r.shrines || 0, pois: r.pois || 0, slay: (r.slain || {})[b.foe] || 0 }[b.k];
+      if (b.k === 'level') b.prog = Math.max(b.prog, r.level);
+      else if (b.k === 'combo') b.prog = Math.max(b.prog, r.bestCombo || 0);
+      else b.prog += add || 0;
+      if (b.prog >= b.goal) { b.prog = b.goal; done.push(b); }
+    }
+    return done;
+  };
+  M.claimBounty = function (p, i) {
+    const B = M.bounties(p), b = B.list[i];
+    if (!b || b.claimed || b.prog < b.goal) return null;
+    b.claimed = true;
+    const rw = M.bountyReward(p, b);
+    p.embers += rw.embers; p.iron += rw.iron;
+    p.stats.bounties++;
+    return rw;
+  };
+  M.bountyChest = function (p) {
+    const B = M.bounties(p);
+    if (B.chest || !B.list.every(b => b.claimed)) return null;
+    B.chest = true;
+    const top = Math.max(1, Math.min(8, p.cleared));
+    const lvl = p.cleared >= 8 ? 26 : 2 + (top - 1) * 3;
+    const it = M.makeItem(U.pick(p.slots), M.rollRarity(p.cleared * 12, .6, 2, p.cleared >= 8 ? 1.5 : 0), lvl);
+    p.items.push(it);
+    M.addSkill(p, M.rollSkill(p), 1);
+    return it;
+  };
+  M.bountyDots = p => { const B = M.bounties(p); return B.list.filter(b => !b.claimed && b.prog >= b.goal).length + (!B.chest && B.list.every(b => b.claimed) ? 1 : 0); };
+
+  M.omenOpen = (p, stage) => stage <= 8 && p.cleared >= stage;
+  M.omenBonus = function (list) {
+    let emb = 0, luck = 0;
+    for (const k of list || []) { const o = D.OMENS[k]; if (o) { emb += o.emb; luck += o.luck; } }
+    return { emb, luck };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

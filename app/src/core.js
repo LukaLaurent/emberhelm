@@ -1,6 +1,6 @@
 (function (root) {
   const EH = root.EH = root.EH || {};
-  EH.VERSION = '1.0.0';
+  EH.VERSION = '1.26124';
 
   const U = EH.U = {};
   U.clamp = (v, a, b) => v < a ? a : v > b ? b : v;

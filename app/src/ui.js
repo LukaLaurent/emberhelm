@@ -1,7 +1,8 @@
 (function (root) {
   const EH = root.EH, D = EH.D, U = EH.U, M = EH.M, t = EH.t;
   const UI = EH.UI = { tab: 'campaign', sel: null, gearFilter: 'all', stageSel: null, forgeSel: null };
-  const TABS = [['campaign', 'map', 'tabCampaign'], ['gear', 'helm', 'tabGear'], ['skills', 'flame', 'tabSkills'], ['forge', 'hammer', 'tabForge'], ['upgrades', 'up', 'tabUpgrades'], ['feats', 'trophy', 'tabFeats']];
+  const TABS = [['campaign', 'map', 'tabCampaign'], ['gear', 'helm', 'tabGear'], ['forge', 'hammer', 'tabForge'], ['skills', 'flame', 'tabSkills'], ['upgrades', 'altar', 'tabUpgrades'], ['bounties', 'scroll', 'tabBounties'], ['journal', 'journal', 'tabJournal']];
+  UI.pages = {};
   let menu, page;
   const P = () => EH.App.profile;
   const rc = r => D.RARITY[r].color;
@@ -21,23 +22,27 @@
   UI.render = function () {
     const p = P();
     const newN = M.newCount(p), feats = M.claimable(p).length, ups = M.upgradeAvailable(p);
-    const dots = { gear: newN, feats, upgrades: ups ? '!' : 0 };
+    const dots = { gear: newN, journal: feats, upgrades: ups ? '!' : 0, bounties: M.bountyDots(p) };
     const scroll = page ? page.scrollTop : 0;
     menu.innerHTML = `<div class="topbar"><div class="logo">Emberhelm</div><nav class="tabs">${TABS.map(([id, ic, key]) => `<button class="tab ${UI.tab === id ? 'on' : ''}" data-tab="${id}">${EH.icon(ic)}${t(key)}${dots[id] ? `<span class="dot">${dots[id]}</span>` : ''}</button>`).join('')}</nav>
 <div class="wallet"><span class="coin c-ember" title="${t('embersGained')}">${EH.icon('ember')}${U.num(p.embers)}</span><span class="coin c-iron" title="Iron">${EH.icon('iron')}${U.num(p.iron)}</span></div>
 <button class="iconbtn" data-act="settings" aria-label="${t('tabSettings')}">${EH.icon('gear')}</button><button class="iconbtn" data-act="about" aria-label="${t('tabAbout')}">${EH.icon('info')}</button></div><div class="page" id="page"><div class="wrap" id="pageIn"></div></div>`;
     page = document.getElementById('page');
     const inner = document.getElementById('pageIn');
-    ({ campaign: renderCampaign, gear: renderGear, skills: renderSkills, forge: renderForge, upgrades: renderUpgrades, feats: renderFeats })[UI.tab](inner);
+    if (!UI.pages[UI.tab]) UI.tab = 'campaign';
+    UI.pages[UI.tab](inner);
     menu.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { EH.Audio.play('click'); UI.tab = b.dataset.tab; UI.sel = null; UI.render(); page.scrollTop = 0; tabMentor(UI.tab); });
     menu.querySelector('[data-act=settings]').onclick = () => UI.settings();
     menu.querySelector('[data-act=about]').onclick = () => UI.about();
     if (UI.keepScroll) page.scrollTop = scroll;
     UI.keepScroll = false;
+    const nav = menu.querySelector('.tabs'), on = nav.querySelector('.tab.on');
+    if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
   };
   function rerender() { UI.keepScroll = true; UI.render(); EH.App.save(); }
+  UI.rerender = rerender;
   function tabMentor(tab) {
-    const map = { gear: 'm_gear', forge: 'm_forge', skills: 'm_skills', upgrades: 'm_upgrades' };
+    const map = { gear: 'm_gear', forge: 'm_forge', skills: 'm_skills', upgrades: 'm_upgrades', bounties: 'm_bounties' };
     if (map[tab]) EH.Mentor.once(tab, [map[tab]]);
   }
 
@@ -69,16 +74,33 @@
     const locked = state === 'lock';
     el.innerHTML = `<div class="hero-stage"><canvas id="stageArt"></canvas><div class="content"><div><div class="kicker">${n === 9 ? '' : t('stage', { n })}</div><h1>${U.esc(EH.tx(st))}</h1><div class="meta">${meta}</div></div>
 <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-end">${nmOk ? `<div class="seg"><button class="${!nm ? 'on' : ''}" data-nm="0">${t('normal')}</button><button class="${nm ? 'on' : ''}" data-nm="1">${t('nightmare')}</button></div>` : ''}<button class="btn btn-primary btn-big ${locked ? 'off' : ''}" id="playBtn">${EH.icon('play')}${locked ? (n === 9 ? t('endlessLocked') : t('lockedStage', { n: n - 1 })) : t('enter')}</button></div></div></div>
-<div class="stages">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => {
+${state === 'done' && n <= 8 && !nm ? '<div class="omens panel" id="omens"></div>' : ''}<div class="stages">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => {
       const s = i === 9 ? D.ENDLESS : D.STAGES[i - 1], ss = stageState(i), c = i <= 8 ? D.CAMPAIGN_ITEMS[i - 1] : null;
-      return `<button class="sc ${ss === 'done' ? 'done' : ''} ${ss === 'lock' ? 'lock' : ''} ${i === 9 ? 'endless' : ''} ${i === n ? 'sel' : ''}" data-stage="${i}">${ss === 'done' ? EH.icon('check', 'check') : ''}<span class="n">${i === 9 ? '' : t('stage', { n: i })}</span><h3>${U.esc(EH.tx(s))}</h3>${EH.icon(i === 9 ? 'moon' : ss === 'lock' ? 'lock' : c.slot)}<small>${i === 9 ? (p.stats.bestEndless ? U.time(p.stats.bestEndless) : '') : U.esc(EH.tx(c.name))}</small></button>`;
+      const nmw = i <= 8 && (p.stageBest[i] || {}).nm;
+      return `<button class="sc ${nmw ? 'nmw' : ''} ${ss === 'done' ? 'done' : ''} ${ss === 'lock' ? 'lock' : ''} ${i === 9 ? 'endless' : ''} ${i === n ? 'sel' : ''}" data-stage="${i}">${ss === 'done' ? EH.icon('check', 'check') : ''}<span class="n">${i === 9 ? '' : t('stage', { n: i })}</span><h3>${U.esc(EH.tx(s))}</h3>${EH.icon(i === 9 ? 'moon' : ss === 'lock' ? 'lock' : c.slot)}<small>${i === 9 ? (p.stats.bestEndless ? U.time(p.stats.bestEndless) : '') : U.esc(EH.tx(c.name))}</small></button>`;
     }).join('')}</div>
 ${M.dailyReady(p) ? `<div class="chips" style="margin-top:18px"><span class="chip on">${EH.icon('sun')}${t('dailyReady')}</span></div>` : ''}<div class="records">${[[p.stats.runs, 'runs'], [p.stats.wins, 'wins'], [U.num(p.stats.kills), 'totalKills'], [p.stats.bestLevel, 'bestLevel'], [p.stats.bestEndless ? U.time(p.stats.bestEndless) : '-', 'bestEndless'], [U.num(M.rating(p)), 'rating']].map(([v, k]) => `<div class="rec"><b>${v}</b><span>${t(k)}</span></div>`).join('')}</div>`;
     el.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { EH.Audio.play('click'); UI.stageSel = +b.dataset.stage; rerender(); });
     document.getElementById('playBtn').onclick = () => { if (!locked) EH.App.startRun(n, nm); };
     el.querySelectorAll('[data-nm]').forEach(b => b.onclick = () => { UI.nightmare = b.dataset.nm === '1'; EH.Audio.play('click'); rerender(); });
+    const ob = el.querySelector('#omens');
+    if (ob) {
+      ob.innerHTML = omensHtml();
+      ob.querySelectorAll('[data-omen]').forEach(b => b.onclick = () => {
+        const k = b.dataset.omen, list = p.omens;
+        const i = list.indexOf(k);
+        if (i >= 0) list.splice(i, 1); else list.push(k);
+        EH.Audio.play('click'); rerender();
+      });
+    }
     if (nm) el.querySelector('.hero-stage').style.boxShadow = '0 0 0 2px #8E2433, 0 18px 50px rgba(142,36,51,.4)';
     drawStageArt(document.getElementById('stageArt'), st, n);
+  }
+
+  function omensHtml() {
+    const p = P(), b = M.omenBonus(p.omens);
+    return `<div class="om-head"><div>${EH.icon('omen')}<b>${t('omens')}</b><span class="muted">${t('omensHint')}</span></div>${p.omens.length ? `<span class="chip on">+${b.emb}% ${t('embersGained').toLowerCase()}, +${b.luck}% ${EH.tx(D.STATS.luck).toLowerCase()}</span>` : ''}</div>
+<div class="om-list">${Object.keys(D.OMENS).map(k => { const o = D.OMENS[k], on = p.omens.includes(k); return `<button class="om ${on ? 'on' : ''}" data-omen="${k}">${EH.icon(o.icon)}<span><b>${U.esc(EH.tx(o))}</b><small>${U.esc(EH.tx(o.desc))}</small></span><em>+${o.emb}%</em></button>`; }).join('')}</div>`;
   }
 
   function drawStageArt(cv, st, n) {
@@ -112,6 +134,7 @@ ${M.dailyReady(p) ? `<div class="chips" style="margin-top:18px"><span class="chi
     const f = (k, v) => M.fmtStat(k, v);
     return [
       [t('rating'), U.num(M.rating(P()))],
+      [t('weapon'), EH.tx(st.W)], [t('dps'), U.num(st.dps)],
       [EH.tx(D.STATS.hp), U.num(st.maxHp)], [EH.tx(D.STATS.armor), U.num(st.armor)], [EH.tx(D.STATS.dmg), U.num(st.damage)],
       [EH.tx(D.STATS.atkSpd), f('atkSpd', st.atkSpd)], [EH.tx(D.STATS.crit), f('crit', st.crit)], [EH.tx(D.STATS.critDmg), f('critDmg', st.critDmg)],
       [EH.tx(D.STATS.move), f('move', st.move)], [EH.tx(D.STATS.regen), f('regen', st.regen)], [EH.tx(D.STATS.block), f('block', st.block)],
@@ -127,13 +150,13 @@ ${M.dailyReady(p) ? `<div class="chips" style="margin-top:18px"><span class="chi
       const unlocked = p.slots.includes(s);
       if (!unlocked) { const n = D.CAMPAIGN_ITEMS.findIndex(c => c.slot === s) + 1; return `<div class="slot locked" title="${t('slotLocked', { n })}">${EH.icon('lock')}<span class="lbl">${t('stage', { n })}</span></div>`; }
       if (!it) return `<div class="slot empty">${EH.icon(s)}<span class="lbl">${U.esc(EH.tx(D.SLOT[s]))}</span></div>`;
-      return `<button class="slot ${selId === it.id ? 'sel' : ''}" data-item="${it.id}" style="border-color:${rc(it.rarity)};color:${rc(it.rarity)}">${EH.icon(s)}${it.up ? `<span class="up">+${it.up}</span>` : ''}<span class="lbl">${U.esc(EH.tx(D.SLOT[s]))}</span></button>`;
+      return `<button class="slot ${selId === it.id ? 'sel' : ''}" data-item="${it.id}" style="border-color:${rc(it.rarity)};color:${rc(it.rarity)}">${EH.icon(M.itemIcon(it))}${it.up ? `<span class="up">+${it.up}</span>` : ''}<span class="lbl">${U.esc(M.slotLabel(it))}</span></button>`;
     }).join('')}</div>`;
   }
 
   function itemCell(it, selId) {
     const p = P();
-    return `<button class="cell ${selId === it.id ? 'sel' : ''}" data-item="${it.id}" style="border-color:${rc(it.rarity)};color:${rc(it.rarity)}">${it.isNew ? `<span class="badge">${t('new')}</span>` : ''}${M.isEquipped(p, it) ? EH.icon('check', 'eqd') : ''}${it.locked ? EH.icon('lock', 'prot') : ''}${!M.isEquipped(p, it) && M.isUpgrade(p, it) ? EH.icon('up', 'upb') : ''}${EH.icon(it.slot)}<span class="lv">${Math.floor(M.itemLevel(it))}</span></button>`;
+    return `<button class="cell ${selId === it.id ? 'sel' : ''}" data-item="${it.id}" style="border-color:${rc(it.rarity)};color:${rc(it.rarity)}">${it.isNew ? `<span class="badge">${t('new')}</span>` : ''}${M.isEquipped(p, it) ? EH.icon('check', 'eqd') : ''}${it.locked ? EH.icon('lock', 'prot') : ''}${!M.isEquipped(p, it) && M.isUpgrade(p, it) ? EH.icon('up', 'upb') : ''}${EH.icon(M.itemIcon(it))}<span class="lv">${Math.floor(M.itemLevel(it))}</span></button>`;
   }
 
   function withSwap(p, it, fn) {
@@ -161,15 +184,16 @@ ${M.dailyReady(p) ? `<div class="chips" style="margin-top:18px"><span class="chi
     let mainDelta = '';
     if (eq && !isEq) { const dv = mainV - M.mainValue(eq); if (Math.abs(dv) > .05) mainDelta = `<span class="delta ${dv > 0 ? 'up' : 'down'}">${dv > 0 ? '+' : ''}${D.STATS[slot.main].pct || D.STATS[slot.main].dec ? dv.toFixed(1) : Math.round(dv)}</span>`; }
     const rolls = it.rolls.map(x => `<div class="roll"><i style="background:${r.color}"></i><span>${M.fmtStat(x.stat, M.rollValue(it, x))} ${U.esc(M.statName(x.stat).toLowerCase())}</span><span class="q">${Math.round(x.q * 100)}%</span></div>`).join('');
-    const legend = it.legend ? `<div class="legend">${EH.icon('star')} ${U.esc(EH.tx(D.LEGENDARY[it.legend]))}</div>` : '';
+    const legend = M.legends(it).map(l => `<div class="legend ${it.rarity >= 5 ? 'myth' : ''}">${EH.icon('star')} ${U.esc(EH.tx(D.LEGENDARY[l]))}</div>`).join('');
+    const wdesc = it.slot === 'sword' ? `<div class="wdesc">${EH.icon(M.itemIcon(it))}<span>${U.esc(EH.tx(D.WEAPONS[it.wk || 'sword'].desc))}</span></div>` : '';
     let actions = '';
     if (!opts.noActions) {
       const canEq = !isEq && p.slots.includes(it.slot);
       actions = `<div class="actions">${canEq ? `<button class="btn btn-primary" data-a="equip">${t('equip')}</button>` : isEq ? `<button class="btn btn-ghost off">${EH.icon('check')}${t('equipped')}</button>` : ''}
 <button class="btn btn-ghost btn-sm" data-a="lock">${EH.icon('lock')}${it.locked ? t('unprotect') : t('protect')}</button>
-${!isEq && !it.locked ? `<button class="btn btn-danger btn-sm" data-a="break">${EH.icon('iron')}${t('breakDown')} +${M.ironValue(it)}</button>` : ''}</div>`;
+${!isEq && !it.locked ? `<button class="btn btn-danger btn-sm" data-a="break">${EH.icon('iron')}${t('breakDown')} +${M.ironValue(it, p)}</button>` : ''}</div>`;
     }
-    return `<div class="panel icard"><div class="ihead"><div class="ibig" style="border-color:${r.color};color:${r.color}">${EH.icon(it.slot)}</div><div><div class="iname">${U.esc(M.itemName(it))}${it.up ? ` <span class="c-ember">+${it.up}</span>` : ''}</div><span class="rtag" style="color:${r.color}">${U.esc(EH.tx(r))}</span> <span class="muted" style="font-size:13px">${U.esc(EH.tx(slot))}, ${t('itemLevel', { n: Math.floor(M.itemLevel(it)) })}</span></div></div>
+    return `<div class="panel icard ${it.rarity >= 5 ? 'mythic' : ''}"><div class="ihead"><div class="ibig" style="border-color:${r.color};color:${r.color}">${EH.icon(M.itemIcon(it))}</div><div><div class="iname">${U.esc(M.itemName(it))}${it.up ? ` <span class="c-ember">+${it.up}</span>` : ''}</div><span class="rtag" style="color:${r.color}">${U.esc(EH.tx(r))}</span> <span class="muted" style="font-size:13px">${U.esc(M.slotLabel(it))}, ${t('itemLevel', { n: Math.floor(M.itemLevel(it)) })}</span></div></div>${wdesc}
 <div class="mainstat"><span class="muted">${U.esc(M.statName(slot.main))}</span><span>${mainDelta} <b>${M.fmtStat(slot.main, mainV)}</b></span></div>
 <div class="rolls">${rolls}</div>${legend}${delta ? `<div class="irow"><span class="k">${t('compareTo')}</span>${delta}</div>` : ''}${actions}</div>`;
   };
@@ -298,11 +322,13 @@ ${items.length ? `<div class="inv">${items.map(it => itemCell(it, UI.sel)).join(
       const v = M.featProgress(p, f), done = !!p.feats[f.id], ready = !done && v >= f.goal;
       const goalTxt = f.kind === 'endless' ? U.time(v) + ' / ' + U.time(f.goal) : U.num(v) + ' / ' + U.num(f.goal);
       return `<div class="feat ${done ? 'done' : ''}"><div class="fi">${EH.icon(done ? 'check' : 'trophy')}</div><div class="txt"><b>${U.esc(EH.tx(f))}</b><div class="bar"><i style="width:${v / f.goal * 100}%"></i></div><div class="typetag">${goalTxt}</div></div><span class="cost c-ember">${EH.icon('ember')}${U.num(f.reward)}</span>${done ? `<span class="muted">${t('claimed')}</span>` : `<button class="btn btn-sm ${ready ? 'btn-primary' : 'btn-ghost off'}" data-claim="${f.id}">${t('claim')}</button>`}</div>`;
-    }).join('')}</div>
-<div class="sec-title" style="margin-top:28px"><h2>${t('statsTitle')}</h2></div>
-<div class="records">${[[p.stats.runs, 'runs'], [p.stats.wins, 'wins'], [U.num(p.stats.kills), 'totalKills'], [p.stats.bestLevel, 'bestLevel'], [p.stats.bestEndless ? U.time(p.stats.bestEndless) : '-', 'bestEndless'], [U.longTime(p.stats.time), 'playTime']].map(([v, k]) => `<div class="rec"><b>${v}</b><span>${t(k)}</span></div>`).join('')}</div>`;
+    }).join('')}</div>`;
     el.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { if (M.claimFeat(p, b.dataset.claim)) { EH.Audio.play('buy'); rerender(); } });
   }
+
+  Object.assign(UI.pages, { campaign: renderCampaign, gear: renderGear, skills: renderSkills, forge: renderForge, upgrades: renderUpgrades, feats: renderFeats });
+  UI.statRows = statRows;
+  UI.itemCellHtml = itemCell;
 
   UI.confirm = function (text, yes, no) {
     const m = document.getElementById('modal');
@@ -325,7 +351,7 @@ ${items.length ? `<div class="inv">${items.map(it => itemCell(it, UI.sel)).join(
 <div class="setrow"><span>${t('autoBreak')}</span>${seg('autoBreak', [[true, t('on')], [false, t('off')]])}</div>
 ${EH.Cloud && EH.Cloud.configured() ? `<div class="setrow"><span>${t('cloud')}<small class="muted" style="display:block;font-size:12px;margin-top:2px">${EH.Cloud.signedIn() ? U.esc(EH.Cloud.who()) : t('cloudDesc')}</small></span>${EH.Cloud.signedIn() ? `<button class="btn btn-ghost btn-sm" data-cloud="out">${t('signOut')}</button>` : `<button class="btn btn-primary btn-sm" data-cloud="in">${EH.icon('globe')}${t('signIn')}</button>`}</div>` : ''}
 <div class="setrow" style="display:block"><b>${t('controls')}</b><p class="muted" style="margin:6px 0 0;font-size:14px">${t('controlsKeys', { q: EH.Input.labels.q, e: EH.Input.labels.e })}<br>${t('controlsTouch')}</p></div>
-<div class="setrow"><span></span><button class="btn btn-danger btn-sm" data-reset>${EH.icon('trash')}${t('reset')}</button></div></div>`;
+<div class="setrow"><span></span><button class="btn btn-danger btn-sm" data-reset>${EH.icon('trash')}${t('reset')}</button></div>${EH.Platform && EH.Platform.name === 'crazygames' ? '' : UI.novafox()}</div>`;
     m.classList.remove('hidden');
     m.querySelector('[data-x]').onclick = () => { m.classList.add('hidden'); UI.render(); };
     m.onclick = e => { if (e.target === m) { m.classList.add('hidden'); UI.render(); } };
@@ -364,14 +390,15 @@ ${EH.Cloud && EH.Cloud.configured() ? `<div class="setrow"><span>${t('cloud')}<s
   UI.about = function () {
     const m = document.getElementById('modal');
     const ext = !(EH.Platform && EH.Platform.name === 'crazygames');
-    const feats = [['flame', 'abF1'], ['coffer', 'abF2'], ['helm', 'abF3'], ['hammer', 'abF4'], ['drop', 'abF5'], ['moon', 'abF6']];
+    const feats = [['flame', 'abF1'], ['coffer', 'abF2'], ['helm', 'abF3'], ['hammer', 'abF4'], ['drop', 'abF5'], ['moon', 'abF6'], ['axe', 'abF7'], ['scroll', 'abF8']];
     m.innerHTML = `<div class="mbox about wide2"><button class="iconbtn mclose" data-x>${EH.icon('close')}</button>
 <div class="ab-hero"><div class="ab-embers"><i></i><i></i><i></i><i></i><i></i></div><img class="appicon" src="assets/icon.svg" alt=""><h2>Emberhelm</h2><p>${t('abTag')}</p><span class="ab-ver">${t('version', { v: EH.VERSION })}</span></div>
 <div class="ab-feats">${feats.map(([ic, k]) => `<div class="ab-feat"><span>${EH.icon(ic)}</span><small>${t(k)}</small></div>`).join('')}</div>
 <div class="ab-made"><div class="ab-nova">${UI.fox('happy')}</div><div><b>${t('abMade')}</b><small class="by">Luka LAURENT</small></div></div>
-${ext ? `<div class="ab-links"><a class="btn btn-primary" href="https://novafox.fr" target="_blank" rel="noopener">${EH.icon('globe')}${t('abVisit')}</a><a class="btn btn-ghost" href="https://github.com/LukaLaurent/emberhelm" target="_blank" rel="noopener">${EH.icon('code')}${t('abSource')}</a></div>` : ''}</div>`;
+<div class="ab-links"><button class="btn btn-ghost" data-wn>${EH.icon('news')}${t('whatsNew')}</button>${ext ? `<a class="btn btn-ghost" href="https://github.com/LukaLaurent/emberhelm" target="_blank" rel="noopener">${EH.icon('code')}${t('abSource')}</a>` : ''}</div>${ext ? UI.novafox() : ''}</div>`;
     m.classList.remove('hidden');
     m.querySelector('[data-x]').onclick = () => m.classList.add('hidden');
+    m.querySelector('[data-wn]').onclick = () => UI.whatsNew(true);
     m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

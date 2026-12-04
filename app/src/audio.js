@@ -58,7 +58,19 @@
     if (!Au.ctx || Au.ctx.state !== 'running') return;
     o = o || {};
     switch (k) {
-      case 'swing': if (throttle(k, 70)) noise(.12, .18, 'bandpass', 2400, 1.2, 0, 900); break;
+      case 'swing': if (throttle(k, 70)) {
+        const w = o.wk || 'sword';
+        if (w === 'axe' || w === 'hammer') { noise(.2, .22, 'bandpass', 1100, 1, 0, 300); tone('sine', 140, 70, .16, .07); }
+        else if (w === 'spear') noise(.09, .16, 'bandpass', 3200, 2, 0, 1400);
+        else if (w === 'daggers') noise(.06, .12, 'bandpass', 4200, 1.5, 0, 2000);
+        else if (w === 'scythe') noise(.22, .16, 'bandpass', 1800, 1, 0, 500);
+        else if (w === 'staff') { tone('triangle', 420, 620, .1, .05); noise(.14, .08, 'bandpass', 1500, 1, 0, 600); }
+        else noise(.12, .18, 'bandpass', 2400, 1.2, 0, 900);
+      } break;
+      case 'spark': if (throttle(k, 120)) { noise(.12, .1, 'highpass', 4000, 1); tone('square', 1800, 600, .08, .03); } break;
+      case 'combo': [660, 880, 1175].forEach((f, i) => tone('triangle', f, f, .2, .09, i * .05)); break;
+      case 'altar': tone('sine', 300, 150, .5, .12); noise(.4, .1, 'lowpass', 500, 1); break;
+      case 'rift': [392, 523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, .3, .1, i * .06)); break;
       case 'hit': if (throttle(k, 45)) { noise(.06, .2, 'lowpass', 900, 1); tone('triangle', 180, 90, .08, .12); } break;
       case 'kill': if (throttle(k, 35)) { noise(.1, .12, 'bandpass', 600, 2, 0, 200); tone('sine', 260 + Math.random() * 80, 120, .09, .06); } break;
       case 'xp': if (throttle(k, 40)) tone('sine', 1200 + Math.random() * 300, 1500, .05, .035); break;

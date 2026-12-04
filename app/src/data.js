@@ -30,7 +30,8 @@
     { id: 'uncommon', en: 'Uncommon', fr: 'Peu commun', color: '#6FCF7F', mult: 1.25, rolls: 2, weight: 25, iron: 5 },
     { id: 'rare', en: 'Rare', fr: 'Rare', color: '#4FA3F7', mult: 1.55, rolls: 3, weight: 9.5, iron: 12 },
     { id: 'epic', en: 'Epic', fr: 'Épique', color: '#B072F2', mult: 1.95, rolls: 3, weight: 3, iron: 30 },
-    { id: 'legendary', en: 'Legendary', fr: 'Légendaire', color: '#FFB347', mult: 2.45, rolls: 3, weight: .5, iron: 80 }
+    { id: 'legendary', en: 'Legendary', fr: 'Légendaire', color: '#FFB347', mult: 2.45, rolls: 3, weight: .5, iron: 80 },
+    { id: 'mythic', en: 'Mythic', fr: 'Mythique', color: '#FF4D6D', mult: 3.1, rolls: 4, weight: .05, iron: 220 }
   ];
 
   D.SLOTS = ['helm', 'chest', 'gauntlets', 'greaves', 'sword', 'shield', 'cloak', 'amulet'];
@@ -39,7 +40,7 @@
     chest: { main: 'armor', mainMult: 1.5, en: 'Breastplate', fr: 'Plastron', nouns: [['Breastplate', 'Plastron'], ['Cuirass', 'Cuirasse'], ['Hauberk', 'Haubert'], ['Plate', 'Armure']] },
     gauntlets: { main: 'atkSpd', mainMult: 1.1, en: 'Gauntlets', fr: 'Gantelets', nouns: [['Gauntlets', 'Gantelets'], ['Grips', 'Poignes'], ['Fists', 'Poings'], ['Vambraces', 'Brassards']] },
     greaves: { main: 'move', mainMult: 1.2, en: 'Greaves', fr: 'Jambières', nouns: [['Greaves', 'Jambières'], ['Sabatons', 'Solerets'], ['Boots', 'Bottes'], ['Striders', 'Foulées']] },
-    sword: { main: 'dmg', mainMult: 1.6, en: 'Sword', fr: 'Épée', nouns: [['Sword', 'Épée'], ['Blade', 'Lame'], ['Longsword', 'Épée longue'], ['Edge', 'Tranchant']] },
+    sword: { main: 'dmg', mainMult: 1.6, en: 'Weapon', fr: 'Arme', nouns: [['Sword', 'Épée'], ['Blade', 'Lame'], ['Longsword', 'Épée longue'], ['Edge', 'Tranchant']] },
     shield: { main: 'block', mainMult: 1.2, en: 'Shield', fr: 'Bouclier', nouns: [['Shield', 'Bouclier'], ['Aegis', 'Égide'], ['Bulwark', 'Rempart'], ['Ward', 'Garde']] },
     cloak: { main: 'regen', mainMult: 1.3, en: 'Cloak', fr: 'Cape', nouns: [['Cloak', 'Cape'], ['Mantle', 'Manteau'], ['Shroud', 'Linceul'], ['Cape', 'Pèlerine']] },
     amulet: { main: 'skill', mainMult: 1.2, en: 'Amulet', fr: 'Amulette', nouns: [['Amulet', 'Amulette'], ['Pendant', 'Pendentif'], ['Talisman', 'Talisman'], ['Charm', 'Charme']] }
@@ -236,6 +237,171 @@
     { id: 'nm8', kind: 'nightmare', goal: 8, reward: 10000, en: 'Win 8 stages on Nightmare', fr: 'Gagner 8 niveaux en Cauchemar' },
     { id: 'nodmg', kind: 'flawless', goal: 1, reward: 800, en: 'Win a stage without dropping below half health', fr: 'Gagner un niveau sans passer sous la moitié de la vie' }
   ];
+
+  D.WEAPONS = {
+    sword: { en: 'Sword', fr: 'Épée', icon: 'sword', dmg: 1, int: .85, reach: 92, arc: .72, kb: 60, swing: .2, aoe: 1, w: 3,
+      desc: { en: 'Balanced swings in front of you.', fr: 'Des frappes équilibrées devant vous.' },
+      nouns: [['Sword', 'Épée'], ['Blade', 'Lame'], ['Longsword', 'Épée longue'], ['Edge', 'Tranchant']] },
+    axe: { en: 'Greataxe', fr: 'Grande hache', icon: 'axe', dmg: 1.55, int: 1.22, reach: 104, arc: 1.15, kb: 130, swing: .28, aoe: 1.3, w: 1.6,
+      desc: { en: 'Wide, heavy swings that throw enemies back.', fr: 'Des coups larges et lourds qui repoussent les ennemis.' },
+      nouns: [['Greataxe', 'Grande hache'], ['Cleaver', 'Couperet'], ['Reaver', 'Fendoir'], ['Headsman', 'Hache du bourreau']] },
+    spear: { en: 'Spear', fr: 'Lance', icon: 'pike', dmg: 1.2, int: .8, reach: 158, arc: .2, kb: 90, swing: .18, aoe: 1.15, w: 1.6,
+      desc: { en: 'Long thrusts that pierce everything in a line.', fr: 'De longues estocades qui transpercent tout en ligne.' },
+      nouns: [['Spear', 'Lance'], ['Pike', 'Pique'], ['Glaive', 'Glaive'], ['Lance', 'Hast']] },
+    daggers: { en: 'Twin daggers', fr: 'Dagues jumelles', icon: 'daggers', dmg: .5, int: .4, reach: 74, arc: .62, kb: 15, swing: .12, aoe: 1, crit: 10, w: 1.6,
+      desc: { en: 'Very fast strikes. +10% critical chance.', fr: 'Des frappes très rapides. +10 % de chance critique.' },
+      nouns: [['Daggers', 'Dagues'], ['Fangs', 'Crocs'], ['Stilettos', 'Stylets'], ['Knives', 'Couteaux']] },
+    hammer: { en: 'Warhammer', fr: 'Marteau de guerre', icon: 'warhammer', dmg: 1.9, int: 1.42, reach: 96, arc: .6, kb: 170, swing: .3, aoe: 1.3, shock: true, w: 1.4,
+      desc: { en: 'Slow blows that shake the ground and stun.', fr: 'Des coups lents qui font trembler le sol et étourdissent.' },
+      nouns: [['Warhammer', 'Marteau de guerre'], ['Maul', 'Maillet'], ['Crusher', 'Broyeur'], ['Mace', 'Masse']] },
+    scythe: { en: 'Scythe', fr: 'Faux', icon: 'scythe', dmg: .88, int: 1.05, reach: 116, arc: 2, kb: 50, swing: .3, aoe: 1.45, w: 1.2,
+      desc: { en: 'Sweeps all around you.', fr: 'Fauche tout autour de vous.' },
+      nouns: [['Scythe', 'Faux'], ['Reaper', 'Moissonneuse'], ['Harvester', 'Faucheuse'], ['Sickle', 'Serpe']] },
+    staff: { en: 'Ember staff', fr: 'Bâton de braise', icon: 'staff', dmg: .95, int: .9, reach: 430, arc: 0, kb: 40, swing: .2, aoe: 1.2, ranged: true, w: 1.3,
+      desc: { en: 'Throws fireballs that explode on impact. Strikes from afar.', fr: 'Lance des boules de feu qui explosent à l\'impact. Frappe de loin.' },
+      nouns: [['Staff', 'Bâton'], ['Rod', 'Verge'], ['Scepter', 'Sceptre'], ['Wand', 'Baguette']] }
+  };
+  D.WEAPON_KINDS = Object.keys(D.WEAPONS);
+
+  Object.assign(D.LEGENDARY, {
+    storm: { en: 'Critical hits call down lightning, at most twice per second.', fr: 'Les coups critiques font tomber la foudre, deux fois par seconde au plus.' },
+    frenzy: { en: 'Each kill gives 2% attack speed for 4 seconds, up to 40%.', fr: 'Chaque élimination donne 2 % de vitesse d\'attaque pendant 4 secondes, jusqu\'à 40 %.' },
+    aegis: { en: 'Blocking an attack heals 4% of your health.', fr: 'Bloquer une attaque rend 4 % de votre vie.' },
+    conflag: { en: 'Burning enemies take 30% more damage.', fr: 'Les ennemis en feu subissent 30 % de dégâts en plus.' }
+  });
+  D.LEGENDARY_BY_SLOT.sword.push('storm', 'frenzy', 'conflag');
+  D.LEGENDARY_BY_SLOT.gauntlets.push('frenzy', 'storm');
+  D.LEGENDARY_BY_SLOT.shield.push('aegis');
+  D.LEGENDARY_BY_SLOT.chest.push('aegis');
+  D.LEGENDARY_BY_SLOT.amulet.push('conflag', 'storm');
+  D.LEGENDARY_BY_SLOT.cloak.push('conflag');
+  D.LEGENDARY_BY_SLOT.helm.push('aegis');
+  D.LEGENDARY_BY_SLOT.greaves.push('frenzy');
+
+  Object.assign(D.SKILLS, {
+    step: { type: 'active', cd: 7, weight: 8, en: 'Ember Step', fr: 'Pas de braise', icon: 'step',
+      desc: { en: 'Leap forward through the dark. Both ends of the leap explode.', fr: 'Bondit à travers l\'ombre. Les deux bouts du bond explosent.' } },
+    totem: { type: 'active', cd: 15, weight: 8, en: 'Pyre Totem', fr: 'Totem du bûcher', icon: 'totem',
+      desc: { en: 'Plant a burning totem that shoots at enemies for 8 seconds.', fr: 'Plante un totem ardent qui tire sur les ennemis pendant 8 secondes.' } },
+    vortex: { type: 'active', cd: 13, weight: 8, en: 'Cinder Vortex', fr: 'Vortex de cendre', icon: 'vortex',
+      desc: { en: 'Open a vortex that pulls enemies in and burns them.', fr: 'Ouvre un vortex qui attire les ennemis et les brûle.' } },
+    pillars: { type: 'active', cd: 12, weight: 8, en: 'Dawn Pillars', fr: 'Piliers de l\'aube', icon: 'pillars',
+      desc: { en: 'Pillars of light crash down around you.', fr: 'Des piliers de lumière s\'abattent autour de vous.' } },
+    thirst: { type: 'passive', weight: 8, en: 'Ashen Thirst', fr: 'Soif de cendre', icon: 'thirst',
+      desc: { en: 'Your weapon heals you for part of the damage it deals.', fr: 'Votre arme vous soigne d\'une partie des dégâts infligés.' } },
+    echo: { type: 'passive', weight: 8, en: 'Flame Echo', fr: 'Écho de flammes', icon: 'echo',
+      desc: { en: 'Each skill you cast releases a burst of flame around you.', fr: 'Chaque compétence lancée libère une onde de flammes autour de vous.' } },
+    wrath: { type: 'passive', weight: 8, en: 'Last Stand', fr: 'Dernier rempart', icon: 'wrath',
+      desc: { en: 'Deal more damage the lower your health is.', fr: 'Infligez plus de dégâts quand votre vie est basse.' } }
+  });
+
+  Object.assign(D.RITES, {
+    ward: { kind: 'stat', max: 4, stat: 'block', val: 5, icon: 'shield', en: 'Iron Ward', fr: 'Garde de fer' },
+    spark: { kind: 'relic', max: 5, icon: 'spark', en: 'Chain Spark', fr: 'Étincelle en chaîne' },
+    halo: { kind: 'relic', max: 5, icon: 'halo', en: 'Sun Halo', fr: 'Halo solaire' },
+    blade: { kind: 'relic', max: 5, icon: 'sword', en: 'Spirit Blade', fr: 'Lame spectrale' },
+    rain: { kind: 'relic', max: 5, icon: 'meteor', en: 'Cinder Rain', fr: 'Pluie de cendre' }
+  });
+  Object.assign(D.RITE_DESC, {
+    ward: { en: '+5% block chance', fr: '+5 % de chance de blocage' },
+    spark: { en: 'Lightning jumps between nearby enemies. More jumps each level.', fr: 'La foudre saute entre les ennemis proches. Plus de sauts par niveau.' },
+    halo: { en: 'A ring of sunlight burns enemies close to you.', fr: 'Un anneau de soleil brûle les ennemis proches.' },
+    blade: { en: 'A ghostly sword flies out and cuts nearby enemies.', fr: 'Une épée fantôme vole et taille les ennemis proches.' },
+    rain: { en: 'Burning cinders fall on enemies around you.', fr: 'Des cendres ardentes tombent sur les ennemis autour de vous.' }
+  });
+
+  Object.assign(D.ENEMIES, {
+    archer: { hp: 15, speed: 72, dmg: 8, r: 13, xp: 2, embers: 2, color: '#3E3A4A', eye: '#FFE08A', ranged: true, volley: true },
+    priest: { hp: 26, speed: 62, dmg: 8, r: 15, xp: 3, embers: 3, color: '#2E4A3A', eye: '#9CFFB0', healer: true },
+    knight: { hp: 58, speed: 60, dmg: 20, r: 19, xp: 5, embers: 4, color: '#4A4A5E', eye: '#FF6A3A', mass: 3, charger: true },
+    bloat: { hp: 42, speed: 44, dmg: 9, r: 21, xp: 3, embers: 3, color: '#3A4A2A', eye: '#C8FF6A', mass: 2, bile: true }
+  });
+  Object.assign(D.ENEMY_NAMES, {
+    archer: { en: 'Bone archer', fr: 'Archer d\'os' }, priest: { en: 'Hollow priest', fr: 'Prêtre creux' },
+    knight: { en: 'Fallen knight', fr: 'Chevalier déchu' }, bloat: { en: 'Plague bloat', fr: 'Bouffi pestilent' }
+  });
+  D.LORE = {
+    hollow: { en: 'What is left when the flame goes out. They still walk the roads they knew.', fr: 'Ce qui reste quand la flamme s\'éteint. Ils marchent encore sur les routes qu\'ils connaissaient.' },
+    wolf: { en: 'Ash wolves hunt in packs and never sleep. Nothing does, anymore.', fr: 'Les loups de cendre chassent en meute et ne dorment jamais. Plus rien ne dort.' },
+    brute: { en: 'Once a smith, then a giant of soot. Slow, but each blow can break a shield.', fr: 'Autrefois forgeron, désormais géant de suie. Lent, mais chaque coup peut briser un bouclier.' },
+    wraith: { en: 'Wraiths keep their distance and throw cold light. Close in fast.', fr: 'Les spectres gardent leurs distances et lancent une lumière froide. Approchez vite.' },
+    husk: { en: 'An empty shell full of embers. It runs to you and bursts.', fr: 'Une coque vide pleine de braises. Elle court vers vous et éclate.' },
+    shade: { en: 'Shades step through the dark from one shadow to the next.', fr: 'Les ombres passent d\'une ténèbre à l\'autre.' },
+    archer: { en: 'Old guards of the bridge. They still loose three arrows at a time.', fr: 'Vieux gardes du pont. Ils tirent encore trois flèches à la fois.' },
+    priest: { en: 'They pray to the Night, and the Night mends their flock. Strike them first.', fr: 'Ils prient la Nuit, et la Nuit soigne leur troupeau. Frappez-les en premier.' },
+    knight: { en: 'Knights who swore to the dark. They lower their visor, then charge.', fr: 'Des chevaliers qui ont juré fidélité à l\'ombre. Ils baissent la visière, puis chargent.' },
+    bloat: { en: 'Swollen with bile. When it bursts, do not stand in what is left.', fr: 'Gonflé de bile. Quand il éclate, ne restez pas dans ce qu\'il laisse.' },
+    ravager: { en: 'The first guardian. It burned the fields so nothing would grow toward the sun.', fr: 'Le premier gardien. Il a brûlé les champs pour que rien ne pousse vers le soleil.' },
+    stag: { en: 'The king of the woods, hollowed out and crowned with dead branches.', fr: 'Le roi des bois, vidé et couronné de branches mortes.' },
+    bishop: { en: 'He drowned his chapel to keep the dawn out. He still sings under the water.', fr: 'Il a noyé sa chapelle pour garder l\'aube dehors. Il chante encore sous l\'eau.' },
+    matron: { en: 'Her wails hold the bridge shut. Every lost traveller is one of her children.', fr: 'Ses lamentations tiennent le pont fermé. Chaque voyageur perdu est l\'un de ses enfants.' },
+    warden: { en: 'The bastion\'s last commander, frozen at his post for a hundred winters.', fr: 'Le dernier commandant du bastion, gelé à son poste depuis cent hivers.' },
+    golem: { en: 'The mines dug too deep and woke a heart of cinder. It walks now.', fr: 'Les mines ont creusé trop loin et réveillé un cœur de cendre. Il marche désormais.' },
+    king: { en: 'He broke his own spire so no one could climb above him.', fr: 'Il a brisé sa propre flèche pour que personne ne monte plus haut que lui.' },
+    night: { en: 'Not a creature. The dark itself, given a throne and a reason.', fr: 'Pas une créature. L\'obscurité elle-même, dotée d\'un trône et d\'une raison.' }
+  };
+
+  D.STAGES[1].late.push('priest');
+  D.STAGES[2].pool.push('archer');
+  D.STAGES[3].late.push('knight', 'archer');
+  D.STAGES[4].pool.push('archer'); D.STAGES[4].late.push('knight');
+  D.STAGES[5].pool.push('bloat'); D.STAGES[5].late.push('knight');
+  D.STAGES[6].pool.push('archer', 'knight'); D.STAGES[6].late.push('priest');
+  D.STAGES[7].pool.push('archer', 'knight', 'priest', 'bloat');
+  D.ENDLESS.pool.push('archer', 'knight', 'priest', 'bloat');
+
+  D.UPGRADES.forEach(u => { u.group = ['vitality', 'might', 'haste', 'fortitude', 'swift', 'precision', 'recovery'].includes(u.id) ? 'body' : ['fortune', 'greed'].includes(u.id) ? 'fortune' : 'spirit'; u.req = 0; });
+  D.UPGRADES.push(
+    { id: 'scav', stat: 'scav', per: 10, max: 10, cost: 150, growth: 1.45, icon: 'iron', group: 'fortune', req: 0, en: 'Scavenger', fr: 'Récupérateur', desc: { en: '+{v}% iron from breaking down', fr: '+{v} % de fer en démontant' } },
+    { id: 'ward', stat: 'lossWard', per: 3, max: 5, cost: 300, growth: 1.9, icon: 'shield', group: 'fortune', req: 1, en: 'Ember Ward', fr: 'Garde de braise', desc: { en: '-{v}% chance to lose an item when you fall', fr: '-{v} % de risque de perdre un objet quand vous tombez' } },
+    { id: 'keeper', stat: 'keeper', per: 1, max: 4, cost: 260, growth: 1.85, icon: 'flame', group: 'rites', req: 1, en: 'Shrinekeeper', fr: 'Gardien d\'autel', desc: { en: 'Shrines secure 25% faster and heal 10% more per level', fr: 'Les autels protègent 25 % plus vite et soignent 10 % de plus par niveau' } },
+    { id: 'rerolls', stat: 'rerolls', per: 1, max: 3, cost: 450, growth: 2.6, icon: 'spin', group: 'rites', req: 1, en: 'Second Thought', fr: 'Seconde pensée', desc: { en: '+{v} free blessing reroll per run', fr: '+{v} relance gratuite de bénédiction par partie' } },
+    { id: 'banish', stat: 'banish', per: 1, max: 3, cost: 600, growth: 2.4, icon: 'close', group: 'rites', req: 2, en: 'Banishment', fr: 'Bannissement', desc: { en: '+{v} banish per run: remove a blessing from the night', fr: '+{v} bannissement par partie : retire une bénédiction de la nuit' } },
+    { id: 'head', stat: 'headStart', per: 1, max: 3, cost: 900, growth: 2.5, icon: 'sparkle', group: 'rites', req: 3, en: 'Kindled Start', fr: 'Départ embrasé', desc: { en: 'Start each run with {v} extra blessing', fr: 'Commencez chaque partie avec {v} bénédiction en plus' } },
+    { id: 'dashes', stat: 'dashes', per: 1, max: 1, cost: 2800, growth: 1, icon: 'dash', group: 'rites', req: 4, en: 'Ash Stride', fr: 'Foulée de cendre', desc: { en: 'Store a second dash', fr: 'Gardez une seconde ruée en réserve' } },
+    { id: 'relics', stat: 'relicSlots', per: 1, max: 1, cost: 6500, growth: 1, icon: 'orbs', group: 'rites', req: 5, en: 'Reliquary', fr: 'Reliquaire', desc: { en: 'Carry a fourth relic in each run', fr: 'Portez une quatrième relique à chaque partie' } }
+  );
+  D.UPGRADE_GROUPS = [['body', 'helm', { en: 'Body', fr: 'Corps' }], ['spirit', 'amulet', { en: 'Spirit', fr: 'Esprit' }], ['fortune', 'bag', { en: 'Fortune', fr: 'Fortune' }], ['rites', 'flame', { en: 'Rites', fr: 'Rites' }]];
+
+  D.OMENS = {
+    swarm: { icon: 'skull', emb: 25, luck: 15, en: 'Swarm', fr: 'Essaim', desc: { en: '35% more enemies', fr: '35 % d\'ennemis en plus' } },
+    hides: { icon: 'chest', emb: 30, luck: 20, en: 'Iron Hides', fr: 'Peaux de fer', desc: { en: 'Enemies have 50% more health', fr: 'Les ennemis ont 50 % de vie en plus' } },
+    blood: { icon: 'drop', emb: 30, luck: 20, en: 'Blood Moon', fr: 'Lune de sang', desc: { en: 'Enemies deal 40% more damage', fr: 'Les ennemis infligent 40 % de dégâts en plus' } },
+    haste: { icon: 'greaves', emb: 20, luck: 10, en: 'Restless Dead', fr: 'Morts agités', desc: { en: 'Enemies move 20% faster', fr: 'Les ennemis vont 20 % plus vite' } },
+    exile: { icon: 'lock', emb: 25, luck: 25, en: 'No Sanctuary', fr: 'Sans refuge', desc: { en: 'No shrine appears', fr: 'Aucun autel n\'apparaît' } },
+    dark: { icon: 'moon', emb: 15, luck: 10, en: 'Deep Dark', fr: 'Ténèbres', desc: { en: 'Your light reaches less far', fr: 'Votre lumière porte moins loin' } }
+  };
+
+  D.BOUNTIES = {
+    kills: { goal: [300, 500, 800], en: 'Slay {n} enemies', fr: 'Tuer {n} ennemis' },
+    elites: { goal: [3, 5, 8], en: 'Defeat {n} elites', fr: 'Vaincre {n} élites' },
+    chests: { goal: [2, 3, 5], en: 'Open {n} ember chests', fr: 'Ouvrir {n} coffres de braise' },
+    wins: { goal: [1, 2, 3], en: 'Win {n} stages', fr: 'Gagner {n} niveaux' },
+    level: { goal: [15, 20, 25], en: 'Reach level {n} in one run', fr: 'Atteindre le niveau {n} en une partie' },
+    casts: { goal: [40, 70, 110], en: 'Cast {n} skills', fr: 'Lancer {n} compétences' },
+    shrines: { goal: [1, 2, 3], en: 'Secure loot at {n} shrines', fr: 'Protéger son butin à {n} autels' },
+    combo: { goal: [60, 120, 200], en: 'Reach a {n} kill streak', fr: 'Atteindre une série de {n} éliminations' },
+    pois: { goal: [3, 5, 8], en: 'Use {n} points of interest', fr: 'Utiliser {n} points d\'intérêt' },
+    slay: { goal: [80, 150, 250], en: 'Slay {n} {foe}', fr: 'Tuer {n} {foe}' }
+  };
+
+  D.CHANGELOG = [
+    { v: '1.26124', en: ['Seven weapon kinds: sword, greataxe, spear, twin daggers, warhammer, scythe and ember staff, each with its own way to fight', 'Mythic gear, the rarest of all, found in Nightmare and the Endless Night', 'Seven new skills, four new relics and four new legendary powers', 'Four new enemies: bone archers, hollow priests, fallen knights and plague bloats', 'Omens: curse a cleared stage for more embers and better loot', 'Daily bounties with a chest when all three are done', 'The Altar now has rites: free rerolls, banishment, a second dash, a fourth relic and more', 'Ember rifts and blood altars in the dark, and kill streaks that pay embers', 'A Journal with the codex, feats, records and a guide'],
+      fr: ['Sept types d\'armes : épée, grande hache, lance, dagues jumelles, marteau de guerre, faux et bâton de braise, chacune avec sa façon de combattre', 'L\'équipement mythique, le plus rare de tous, trouvé en Cauchemar et dans la Nuit sans fin', 'Sept nouvelles compétences, quatre nouvelles reliques et quatre nouveaux pouvoirs légendaires', 'Quatre nouveaux ennemis : archers d\'os, prêtres creux, chevaliers déchus et bouffis pestilents', 'Présages : maudissez un niveau terminé pour plus de braises et un meilleur butin', 'Des primes quotidiennes, avec un coffre quand les trois sont faites', 'L\'Autel propose des rites : relances gratuites, bannissement, seconde ruée, quatrième relique et plus', 'Des failles de braise et des autels de sang dans le noir, et des séries d\'éliminations qui rapportent des braises', 'Un Journal avec le codex, les exploits, les records et un guide'] }
+  ];
+
+  D.FEATS.push(
+    { id: 'weapons', kind: 'weapons', goal: 7, reward: 2500, en: 'Wield all 7 kinds of weapon', fr: 'Manier les 7 types d\'armes' },
+    { id: 'mythic1', kind: 'mythic', goal: 1, reward: 4000, en: 'Find a mythic item', fr: 'Trouver un objet mythique' },
+    { id: 'combo1', kind: 'combo', goal: 150, reward: 600, en: 'Reach a 150 kill streak', fr: 'Atteindre une série de 150 éliminations' },
+    { id: 'combo2', kind: 'combo', goal: 500, reward: 3000, en: 'Reach a 500 kill streak', fr: 'Atteindre une série de 500 éliminations' },
+    { id: 'rift1', kind: 'rifts', goal: 10, reward: 800, en: 'Hold 10 ember rifts', fr: 'Tenir 10 failles de braise' },
+    { id: 'bounty1', kind: 'bounties', goal: 10, reward: 1000, en: 'Complete 10 bounties', fr: 'Accomplir 10 primes' },
+    { id: 'bounty2', kind: 'bounties', goal: 60, reward: 5000, en: 'Complete 60 bounties', fr: 'Accomplir 60 primes' },
+    { id: 'omen1', kind: 'omens', goal: 1, reward: 800, en: 'Win a stage under 3 omens', fr: 'Gagner un niveau sous 3 présages' },
+    { id: 'omen2', kind: 'omens', goal: 6, reward: 6000, en: 'Win a stage under all 6 omens', fr: 'Gagner un niveau sous les 6 présages' },
+    { id: 'codex', kind: 'codex', goal: 10, reward: 1500, en: 'Meet all 10 kinds of enemy', fr: 'Rencontrer les 10 types d\'ennemis' }
+  );
 
   D.xpToNext = lvl => Math.floor(6 + lvl * 5 + Math.pow(lvl, 2.05) * .9);
 })(typeof window !== 'undefined' ? window : globalThis);
