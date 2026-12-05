@@ -394,7 +394,7 @@ ${EH.Cloud && EH.Cloud.configured() ? `<div class="setrow"><span>${t('cloud')}<s
     m.innerHTML = `<div class="mbox about wide2"><button class="iconbtn mclose" data-x>${EH.icon('close')}</button>
 <div class="ab-hero"><div class="ab-embers"><i></i><i></i><i></i><i></i><i></i></div><img class="appicon" src="assets/icon.svg" alt=""><h2>Emberhelm</h2><p>${t('abTag')}</p><span class="ab-ver">${t('version', { v: EH.VERSION })}</span></div>
 <div class="ab-feats">${feats.map(([ic, k]) => `<div class="ab-feat"><span>${EH.icon(ic)}</span><small>${t(k)}</small></div>`).join('')}</div>
-<div class="ab-made"><div class="ab-nova">${UI.fox('happy')}</div><div><b>${t('abMade')}</b><small class="by">Luka LAURENT</small></div></div>
+<div class="ab-made"><div class="ab-nova">${UI.fox('happy')}</div><div><b>${t('abMade')}</b><small class="by">NovaFox</small></div></div>
 <div class="ab-links"><button class="btn btn-ghost" data-wn>${EH.icon('news')}${t('whatsNew')}</button>${ext ? `<a class="btn btn-ghost" href="https://github.com/LukaLaurent/emberhelm" target="_blank" rel="noopener">${EH.icon('code')}${t('abSource')}</a>` : ''}</div>${ext ? UI.novafox() : ''}</div>`;
     m.classList.remove('hidden');
     m.querySelector('[data-x]').onclick = () => m.classList.add('hidden');
