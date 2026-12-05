@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://emberhelm.novafox.fr/sitemap.xml

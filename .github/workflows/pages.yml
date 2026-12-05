@@ -25,7 +25,7 @@ jobs:
       - name: Build site folder
         run: |
           mkdir _site
-          cp -r app/index.html app/style.css app/src app/assets _site/
+          cp -r app/index.html app/robots.txt app/sitemap.xml app/style.css app/src app/assets _site/
           touch _site/.nojekyll
           echo emberhelm.novafox.fr > _site/CNAME
       - uses: actions/configure-pages@v6
