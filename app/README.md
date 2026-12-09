@@ -72,4 +72,4 @@ Players can sign in with Google to keep their progress on every device. It uses 
 
 ## Version
 
-1.26124
+1.26129

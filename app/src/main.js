@@ -90,6 +90,7 @@
     EH.Hud.build(G);
     EH.Audio.startMusic('run');
     App.gameplay(true);
+    EH.Fs.sync();
     App.lastT = performance.now(); App.acc = 0;
     p.stats.runs = p.stats.runs || 0;
     const ctl = () => EH.Hud.toast(EH.Input.touch ? t('controlsTouch') : t('controlsKeys', { q: EH.Input.labels.q, e: EH.Input.labels.e }), 'info', '#9AA0B4', false);
@@ -121,9 +122,11 @@
     EH.Audio.stopMusic();
     const again = r.won && !r.endless && r.stage === App.profile.cleared && r.stage < 8 ? r.stage + 1 : r.stage;
     const retry = () => { EH.Hud.hide(); App.game = null; App.startRun(again, G.nightmare && again === r.stage); };
+    EH.Fs.sync();
     EH.Hud.showEnd(r, res, () => {
       EH.Hud.hide();
       App.game = null;
+      EH.Fs.sync();
       EH.UI.stageSel = null;
       EH.UI.open('campaign');
       EH.Audio.startMusic('menu');
@@ -275,6 +278,7 @@
     const ld = document.getElementById('loading');
     ld.style.opacity = 0; setTimeout(() => ld.remove(), 500);
     if (EH.Platform && EH.Platform.loaded) EH.Platform.loaded();
+    const welcome = () => {
     if (!App.profile.stats.runs && !App.profile.flags.m_intro && !App.bot) {
       const m = document.getElementById('modal');
       m.innerHTML = `<div class="mbox splash"><img class="appicon" src="assets/icon.svg" alt=""><h1 class="ld-title" style="font-size:48px">Emberhelm</h1><p class="muted" style="text-align:center;font-size:17px">${t('tagline')}</p><p style="text-align:center;margin:6px 0 0">${t('splash2')}</p><div class="mrow"><button class="btn btn-ghost" id="spMenu">${t('tabCampaign')}</button><button class="btn btn-primary btn-big" id="spGo">${EH.icon('flame')}${t('begin')}</button></div></div>`;
@@ -282,6 +286,8 @@
       document.getElementById('spGo').onclick = () => { m.classList.add('hidden'); App.startRun(1); };
       document.getElementById('spMenu').onclick = () => { m.classList.add('hidden'); };
     } else if (!App.bot) EH.UI.whatsNew();
+    };
+    if (App.bot) welcome(); else EH.Fs.gate(welcome);
     EH.UI.checkUpdate();
     requestAnimationFrame(t0 => { App.lastT = t0; frame(t0); });
     window.addEventListener('error', e => EH.Log.error('js ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno));

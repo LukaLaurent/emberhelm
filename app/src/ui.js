@@ -26,7 +26,7 @@
     const scroll = page ? page.scrollTop : 0;
     menu.innerHTML = `<div class="topbar"><div class="logo">Emberhelm</div><nav class="tabs">${TABS.map(([id, ic, key]) => `<button class="tab ${UI.tab === id ? 'on' : ''}" data-tab="${id}">${EH.icon(ic)}${t(key)}${dots[id] ? `<span class="dot">${dots[id]}</span>` : ''}</button>`).join('')}</nav>
 <div class="wallet"><span class="coin c-ember" title="${t('embersGained')}">${EH.icon('ember')}${U.num(p.embers)}</span><span class="coin c-iron" title="Iron">${EH.icon('iron')}${U.num(p.iron)}</span></div>
-<button class="iconbtn" data-act="settings" aria-label="${t('tabSettings')}">${EH.icon('gear')}</button><button class="iconbtn" data-act="about" aria-label="${t('tabAbout')}">${EH.icon('info')}</button></div><div class="page" id="page"><div class="wrap" id="pageIn"></div></div>`;
+${EH.Fs.btn('iconbtn')}<button class="iconbtn" data-act="settings" aria-label="${t('tabSettings')}">${EH.icon('gear')}</button><button class="iconbtn" data-act="about" aria-label="${t('tabAbout')}">${EH.icon('info')}</button></div><div class="page" id="page"><div class="wrap" id="pageIn"></div></div>`;
     page = document.getElementById('page');
     const inner = document.getElementById('pageIn');
     if (!UI.pages[UI.tab]) UI.tab = 'campaign';

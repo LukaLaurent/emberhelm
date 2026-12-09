@@ -136,7 +136,7 @@ ${best.length ? `<div class="sec-title" style="margin-top:26px"><h2>${t('slainBy
     const m = document.getElementById('modal');
     const lang = EH.I18N.lang;
     m.innerHTML = `<div class="mbox wide2 wn"><button class="iconbtn mclose" data-x>${EH.icon('close')}</button><div class="wn-head">${EH.icon('news')}<div><h2>${t('whatsNew')}</h2><div class="sub" style="text-align:left;margin:2px 0 0">${t('version', { v: EH.VERSION })}</div></div></div>
-${D.CHANGELOG.map(c => `<ul class="wn-list">${(c[lang] || c.en).map(x => `<li>${EH.icon('flame')}<span>${U.esc(x)}</span></li>`).join('')}</ul>`).join('')}
+${D.CHANGELOG.slice(0, 1).map(c => `<ul class="wn-list">${(c[lang] || c.en).map(x => `<li>${EH.icon('flame')}<span>${U.esc(x)}</span></li>`).join('')}</ul>`).join('')}
 <div class="mrow"><button class="btn btn-primary" data-x>${t('continue')}</button></div></div>`;
     m.classList.remove('hidden');
     m.querySelectorAll('[data-x]').forEach(b => b.onclick = () => m.classList.add('hidden'));
